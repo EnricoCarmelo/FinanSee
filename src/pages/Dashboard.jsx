@@ -6,14 +6,7 @@ import SubscriptionSummary from "../components/SubscriptionSummary"
 import GoalsProgress from "../components/GoalsProgress"
 import UpcomingBills from "../components/UpcomingBills"
 import TransactionList from "../components/TransactionList"
-import {
-  transactions,
-  categories,
-  subscriptions,
-  recurringExpenses,
-  goals,
-  goalMovements,
-} from "../data/mockData"
+import { useData } from "../hooks/useData"
 import {
   getMonthSummary,
   getChartData,
@@ -25,6 +18,14 @@ import {
 const CURRENT_MONTH = "2026-12"
 
 function Dashboard() {
+  const {
+    transactions,
+    categories,
+    subscriptions,
+    recurringExpenses,
+    goals,
+    goalMovements,
+  } = useData()
   const summary = getMonthSummary(transactions, CURRENT_MONTH)
   const chartData = getChartData(transactions, ["2026-11", "2026-12"])
   const subscriptionsSummary = getSubscriptionsSummary(subscriptions)
