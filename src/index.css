@@ -1,0 +1,104 @@
+/* ==========================================================
+   FinanSee: estilos globais
+   1. Variáveis (design tokens)
+   2. Reset básico
+   3. Tipografia e base
+   ========================================================== */
+
+/* ---------- 1. Variáveis ---------- */
+:root {
+  /* Cores base (paleta do projeto) */
+  --color-bg: #101820;
+  --color-surface: #192630;
+  --color-primary: #36c98f;
+  --color-text: #f4f7fa;
+  --color-text-muted: #8b98a5;
+
+  /* Cores derivadas (variações das cores base) */
+  --color-surface-hover: #20303c;
+  --color-border: #263642;
+  --color-primary-soft: rgba(54, 201, 143, 0.12);
+
+  /* Cor para valores negativos (despesas) */
+  --color-danger: #ff6b6b;
+  --color-danger-soft: rgba(255, 107, 107, 0.12);
+
+  /* Espaçamentos (escala de 4px) */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+
+  /* Cantos arredondados */
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-full: 999px;
+
+  /* Tipografia */
+  --font-family: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-size-xs: 0.75rem;
+  --font-size-sm: 0.875rem;
+  --font-size-md: 1rem;
+  --font-size-lg: 1.25rem;
+  --font-size-xl: 1.75rem;
+
+  /* Animações sutis */
+  --transition: 0.2s ease;
+
+  /* Dimensões do layout */
+  --sidebar-width: 250px;
+}
+
+/* ---------- 2. Reset básico ---------- */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+/* ---------- 3. Tipografia e base ---------- */
+html {
+  color-scheme: dark;
+}
+
+body {
+  background-color: var(--color-bg);
+  color: var(--color-text);
+  font-family: var(--font-family);
+  font-size: var(--font-size-md);
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  min-height: 100vh;
+  font-variant-numeric: tabular-nums;
+}
+
+h1,
+h2,
+h3 {
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+button,
+input,
+select,
+textarea {
+  font-family: inherit;
+  font-size: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+}

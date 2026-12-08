@@ -1,0 +1,391 @@
+/* ==========================================================
+   FinanSee: layout e sidebar
+   ========================================================== */
+
+/* ---------- Layout (duas colunas) ---------- */
+.layout {
+  display: flex;
+  min-height: 100vh;
+}
+
+.layout__content {
+  flex: 1;
+  min-width: 0; /* evita que conteúdo largo (tabelas, gráficos) estoure o layout */
+  margin-left: var(--sidebar-width);
+  padding: var(--space-6);
+}
+
+/* ---------- Sidebar ---------- */
+.sidebar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  bottom: 0;
+  width: var(--sidebar-width);
+  background-color: var(--color-surface);
+  border-right: 1px solid var(--color-border);
+  padding: var(--space-5) var(--space-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+}
+
+.sidebar__logo {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: 0 var(--space-3);
+  font-size: var(--font-size-lg);
+  font-weight: 700;
+  color: var(--color-primary);
+}
+
+.sidebar__nav {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.sidebar__link {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+  font-weight: 500;
+  transition: background-color var(--transition), color var(--transition);
+}
+
+.sidebar__link:hover {
+  background-color: var(--color-surface-hover);
+  color: var(--color-text);
+}
+
+/* Classe "active" adicionada automaticamente pelo NavLink */
+.sidebar__link.active {
+  background-color: var(--color-primary-soft);
+  color: var(--color-primary);
+}
+
+/* ---------- Header de página ---------- */
+.page-header {
+  margin-bottom: var(--space-6);
+}
+
+.page-header__title {
+  font-size: var(--font-size-xl);
+}
+
+.page-header__subtitle {
+  margin-top: var(--space-1);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+/* ---------- Grade de cartões ---------- */
+.card-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: var(--space-4);
+}
+
+/* ---------- SummaryCard ---------- */
+.summary-card {
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  padding: var(--space-5);
+  transition: transform var(--transition), border-color var(--transition);
+}
+
+.summary-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--color-primary);
+}
+
+.summary-card__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: var(--space-3);
+}
+
+.summary-card__label {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.summary-card__icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-sm);
+  background-color: var(--color-surface-hover);
+  color: var(--color-text-muted);
+}
+
+.summary-card__icon--positive {
+  background-color: var(--color-primary-soft);
+  color: var(--color-primary);
+}
+
+.summary-card__icon--negative {
+  background-color: var(--color-danger-soft);
+  color: var(--color-danger);
+}
+
+.summary-card__value {
+  font-size: var(--font-size-xl);
+  font-weight: 700;
+}
+
+.summary-card__value--positive {
+  color: var(--color-primary);
+}
+
+.summary-card__value--negative {
+  color: var(--color-danger);
+}
+
+/* ---------- Responsividade ---------- */
+
+/* Elementos que só existem no celular ficam escondidos no desktop */
+.menu-button,
+.overlay {
+  display: none;
+}
+
+@media (max-width: 768px) {
+  /* Sidebar escondida fora da tela, desliza para dentro ao abrir */
+  .sidebar {
+    transform: translateX(-100%);
+    transition: transform var(--transition);
+    z-index: 20;
+  }
+
+  .sidebar--open {
+    transform: translateX(0);
+  }
+
+  /* O conteúdo ocupa a tela inteira */
+  .layout__content {
+    margin-left: 0;
+    padding: var(--space-4);
+  }
+
+  /* Botão hambúrguer */
+  .menu-button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 42px;
+    height: 42px;
+    margin-bottom: var(--space-4);
+    background-color: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    color: var(--color-text);
+  }
+
+  /* Fundo escurecido atrás do menu */
+  .overlay {
+    display: block;
+    position: fixed;
+    inset: 0;
+    background-color: rgba(0, 0, 0, 0.55);
+    z-index: 10;
+  }
+}
+/* ---------- Cartão de gráfico ---------- */
+.chart-card {
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  padding: var(--space-5);
+  margin-top: var(--space-5);
+}
+
+.chart-card__title {
+  font-size: var(--font-size-md);
+  margin-bottom: var(--space-4);
+}
+
+.chart-card__body {
+  width: 100%;
+  height: 280px;
+}
+/* ---------- Painéis do Dashboard ---------- */
+.dashboard-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: var(--space-4);
+  margin-top: var(--space-5);
+}
+
+.panel {
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  padding: var(--space-5);
+}
+
+.panel__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: var(--space-4);
+}
+
+.panel__title {
+  font-size: var(--font-size-md);
+}
+
+.panel__icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-sm);
+  background-color: var(--color-primary-soft);
+  color: var(--color-primary);
+}
+
+.panel__big-value {
+  font-size: var(--font-size-xl);
+  font-weight: 700;
+}
+
+.panel__hint {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.panel__stats {
+  display: flex;
+  gap: var(--space-6);
+  margin-top: var(--space-5);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--color-border);
+}
+
+.panel__stats dt {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-xs);
+}
+
+.panel__stats dd {
+  font-weight: 600;
+}
+
+/* ---------- Metas ---------- */
+.goal-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+.goal-item__top {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: var(--space-2);
+  font-size: var(--font-size-sm);
+}
+
+.goal-item__percent {
+  color: var(--color-primary);
+  font-weight: 600;
+}
+
+.goal-item__values {
+  margin-top: var(--space-2);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-xs);
+}
+
+.progress {
+  height: 8px;
+  border-radius: var(--radius-full);
+  background-color: var(--color-surface-hover);
+  overflow: hidden;
+}
+
+.progress__bar {
+  height: 100%;
+  border-radius: var(--radius-full);
+  background-color: var(--color-primary);
+  transition: width 0.6s ease;
+}
+/* ---------- Listas ---------- */
+.list {
+  list-style: none;
+}
+
+.list__item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3) 0;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.list__item:last-child {
+  border-bottom: none;
+  padding-bottom: 0;
+}
+
+.list__left {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.list__name {
+  font-size: var(--font-size-sm);
+  font-weight: 500;
+}
+
+.list__meta {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-xs);
+}
+
+.list__amount {
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.list__amount--positive {
+  color: var(--color-primary);
+}
+
+.list__amount--negative {
+  color: var(--color-danger);
+}
+
+.list__badge {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-sm);
+}
+
+.list__badge--positive {
+  background-color: var(--color-primary-soft);
+  color: var(--color-primary);
+}
+
+.list__badge--negative {
+  background-color: var(--color-danger-soft);
+  color: var(--color-danger);
+}
