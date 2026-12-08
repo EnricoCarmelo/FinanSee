@@ -1,28 +1,42 @@
 import { useState } from "react"
-import { Search } from "lucide-react"
+import { Search, Plus } from "lucide-react"
 import Header from "../components/Header"
+import Modal from "../components/Modal"
+import TransactionForm from "../components/TransactionForm"
 import TransactionList from "../components/TransactionList"
 import { useData } from "../hooks/useData"
 import { getAvailableMonths, filterTransactions } from "../utils/calculations"
 import { formatMonthLabel } from "../utils/formatters"
 
 function Transactions() {
-  const { transactions, categories } = useData()
+  const { transactions, categories, addTransaction } = useData()
 
   // O que o usuário controla
   const [search, setSearch] = useState("")
   const [month, setMonth] = useState("all")
+  const [isFormOpen, setIsFormOpen] = useState(false)
 
   // O que é calculado a partir disso (não precisa de estado)
   const availableMonths = getAvailableMonths(transactions)
   const filtered = filterTransactions(transactions, { search, month })
 
+  function handleCreate(data) {
+    addTransaction(data)
+    setIsFormOpen(false)
+  }
+
   return (
     <>
-      <Header
-        title="Transações"
-        subtitle={`${filtered.length} movimentações encontradas`}
-      />
+      <div className="page-top">
+        <Header
+          title="Transações"
+          subtitle={`${filtered.length} movimentações encontradas`}
+        />
+        <button className="button button--primary" onClick={() => setIsFormOpen(true)}>
+          <Plus size={18} />
+          Nova transação
+        </button>
+      </div>
 
       <div className="filters">
         <label className="search-field">
@@ -56,6 +70,16 @@ function Transactions() {
           <p className="empty-state">Nenhuma movimentação encontrada.</p>
         )}
       </div>
+
+      {isFormOpen && (
+        <Modal title="Nova transação" onClose={() => setIsFormOpen(false)}>
+          <TransactionForm
+            categories={categories}
+            onSubmit={handleCreate}
+            onCancel={() => setIsFormOpen(false)}
+          />
+        </Modal>
+      )}
     </>
   )
 }

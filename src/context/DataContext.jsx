@@ -23,10 +23,35 @@ export function DataProvider({ children }) {
   // Tudo que as páginas podem ler ou usar.
   // Por enquanto só os dados; as funções de cadastrar/editar/excluir
   // entram junto com cada página.
+
+    // ---------- Transações ----------
+  // Todas as alterações passam por estas funções.
+  // Na Etapa 5, só o corpo delas muda (chamadas ao Supabase).
+  function addTransaction(data) {
+    const newTransaction = {
+      ...data,
+      id: crypto.randomUUID(),
+      sourceType: null,
+      sourceId: null,
+    }
+    setTransactions((current) => [newTransaction, ...current])
+  }
+
+  function updateTransaction(id, changes) {
+    setTransactions((current) =>
+      current.map((t) => (t.id === id ? { ...t, ...changes } : t))
+    )
+  }
+
+  function deleteTransaction(id) {
+    setTransactions((current) => current.filter((t) => t.id !== id))
+  }
   const value = {
     categories,
     transactions,
-    setTransactions,
+    addTransaction,
+    updateTransaction,
+    deleteTransaction,
     subscriptions,
     setSubscriptions,
     recurringExpenses,
