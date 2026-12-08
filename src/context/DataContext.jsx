@@ -12,7 +12,6 @@ import {
 export const DataContext = createContext(null)
 
 export function DataProvider({ children }) {
-  // Cada lista vive num estado. Os valores iniciais vêm do mock.
   const [categories] = useState(initialCategories)
   const [transactions, setTransactions] = useState(initialTransactions)
   const [subscriptions, setSubscriptions] = useState(initialSubscriptions)
@@ -20,11 +19,7 @@ export function DataProvider({ children }) {
   const [goals, setGoals] = useState(initialGoals)
   const [goalMovements, setGoalMovements] = useState(initialGoalMovements)
 
-  // Tudo que as páginas podem ler ou usar.
-  // Por enquanto só os dados; as funções de cadastrar/editar/excluir
-  // entram junto com cada página.
-
-    // ---------- Transações ----------
+  // ---------- Transações ----------
   // Todas as alterações passam por estas funções.
   // Na Etapa 5, só o corpo delas muda (chamadas ao Supabase).
   function addTransaction(data) {
@@ -46,6 +41,32 @@ export function DataProvider({ children }) {
   function deleteTransaction(id) {
     setTransactions((current) => current.filter((t) => t.id !== id))
   }
+
+  // ---------- Assinaturas ----------
+  function addSubscription(data) {
+    const newSubscription = {
+      ...data,
+      id: crypto.randomUUID(),
+      status: "active",
+    }
+    setSubscriptions((current) => [newSubscription, ...current])
+  }
+
+  function updateSubscription(id, changes) {
+    setSubscriptions((current) =>
+      current.map((s) => (s.id === id ? { ...s, ...changes } : s))
+    )
+  }
+
+  // Cancelar não apaga: só muda o status, preservando o histórico.
+  function cancelSubscription(id) {
+    updateSubscription(id, { status: "canceled" })
+  }
+
+  function reactivateSubscription(id) {
+    updateSubscription(id, { status: "active" })
+  }
+
   const value = {
     categories,
     transactions,
@@ -53,7 +74,10 @@ export function DataProvider({ children }) {
     updateTransaction,
     deleteTransaction,
     subscriptions,
-    setSubscriptions,
+    addSubscription,
+    updateSubscription,
+    cancelSubscription,
+    reactivateSubscription,
     recurringExpenses,
     setRecurringExpenses,
     goals,
