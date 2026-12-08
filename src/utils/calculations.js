@@ -115,3 +115,19 @@ export function getRecentTransactions(transactions, limit = 5) {
     .sort((a, b) => b.date.localeCompare(a.date))
     .slice(0, limit)
 }
+// Lista os meses ("YYYY-MM") que têm transações, do mais recente ao mais antigo.
+export function getAvailableMonths(transactions) {
+  const months = new Set(transactions.map((t) => t.date.slice(0, 7)))
+  return [...months].sort().reverse()
+}
+
+// Aplica pesquisa por texto e filtro por mês.
+// month = "all" significa sem filtro de mês.
+export function filterTransactions(transactions, { search, month }) {
+  const term = search.trim().toLowerCase()
+
+  return transactions
+    .filter((t) => month === "all" || t.date.startsWith(month))
+    .filter((t) => term === "" || t.description.toLowerCase().includes(term))
+    .sort((a, b) => b.date.localeCompare(a.date))
+}

@@ -23,3 +23,13 @@ export function formatDate(dateString) {
   const [year, month, day] = dateString.split("-")
   return `${day}/${month}/${year}`
 }
+const MONTH_FULL_NAMES = [
+  "Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho",
+  "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro",
+]
+
+// formatMonthLabel("2026-12") -> "Dezembro de 2026"
+export function formatMonthLabel(month) {
+  const [year, monthNumber] = month.split("-")
+  return `${MONTH_FULL_NAMES[Number(monthNumber) - 1]} de ${year}`
+}
