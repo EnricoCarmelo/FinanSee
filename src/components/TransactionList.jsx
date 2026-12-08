@@ -1,8 +1,8 @@
-import { ArrowDownLeft, ArrowUpRight } from "lucide-react"
+import { ArrowDownLeft, ArrowUpRight, Pencil, Trash2 } from "lucide-react"
 import { formatCurrency, formatDate } from "../utils/formatters"
 
-function TransactionList({ transactions, categories }) {
-  // Dado o id da categoria, devolve o nome dela.
+// onEdit e onDelete são opcionais: sem elas, a lista não mostra botões.
+function TransactionList({ transactions, categories, onEdit, onDelete }) {
   const getCategoryName = (categoryId) =>
     categories.find((c) => c.id === categoryId)?.name ?? "Sem categoria"
 
@@ -23,9 +23,35 @@ function TransactionList({ transactions, categories }) {
                 </p>
               </div>
             </div>
-            <span className={`list__amount list__amount--${isIncome ? "positive" : "negative"}`}>
-              {isIncome ? "+" : "-"} {formatCurrency(t.amount)}
-            </span>
+
+            <div className="list__right">
+              <span className={`list__amount list__amount--${isIncome ? "positive" : "negative"}`}>
+                {isIncome ? "+" : "-"} {formatCurrency(t.amount)}
+              </span>
+
+              {(onEdit || onDelete) && (
+                <div className="list__actions">
+                  {onEdit && (
+                    <button
+                      className="icon-button"
+                      onClick={() => onEdit(t)}
+                      aria-label={`Editar ${t.description}`}
+                    >
+                      <Pencil size={16} />
+                    </button>
+                  )}
+                  {onDelete && (
+                    <button
+                      className="icon-button icon-button--danger"
+                      onClick={() => onDelete(t)}
+                      aria-label={`Excluir ${t.description}`}
+                    >
+                      <Trash2 size={16} />
+                    </button>
+                  )}
+                </div>
+              )}
+            </div>
           </li>
         )
       })}

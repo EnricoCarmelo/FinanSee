@@ -627,3 +627,35 @@
     grid-template-columns: 1fr;
   }
 }
+/* ---------- Ações nas listas ---------- */
+.list__right {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.list__actions {
+  display: flex;
+  gap: var(--space-1);
+}
+
+.icon-button--danger:hover {
+  background-color: var(--color-danger-soft);
+  color: var(--color-danger);
+}
+
+/* ---------- Botão de perigo e confirmação ---------- */
+.button--danger {
+  background-color: var(--color-danger);
+  color: var(--color-bg);
+}
+
+.button--danger:hover {
+  background-color: #ff8585;
+}
+
+.confirm__message {
+  margin-bottom: var(--space-5);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}

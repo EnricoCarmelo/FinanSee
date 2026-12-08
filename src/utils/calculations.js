@@ -1,4 +1,7 @@
 import { roundMoney } from "./formatters"
+import { getMonthlyEquivalent } from "./recurrence"
+
+// ---------- Transações e totais do mês ----------
 
 // Filtra as transações de um mês.
 // month no formato "YYYY-MM", por exemplo "2026-12".
@@ -26,6 +29,9 @@ export function getMonthSummary(transactions, month) {
     balance: roundMoney(income - expenses),
   }
 }
+
+// ---------- Gráfico ----------
+
 const MONTH_NAMES = ["Jan", "Fev", "Mar", "Abr", "Mai", "Jun", "Jul", "Ago", "Set", "Out", "Nov", "Dez"]
 
 // Monta os dados do gráfico para uma lista de meses ("YYYY-MM").
@@ -41,13 +47,8 @@ export function getChartData(transactions, months) {
     }
   })
 }
-// Quanto uma assinatura custa por mês, na prática.
-export function getMonthlyEquivalent(subscription) {
-  if (subscription.billingCycle === "yearly") {
-    return roundMoney(subscription.amount / 12)
-  }
-  return subscription.amount
-}
+
+// ---------- Assinaturas ----------
 
 // Resumo das assinaturas ativas (canceladas ficam de fora).
 export function getSubscriptionsSummary(subscriptions) {
@@ -61,6 +62,17 @@ export function getSubscriptionsSummary(subscriptions) {
     yearlyProjection: roundMoney(monthlyTotal * 12),
   }
 }
+
+// Separa assinaturas ativas (ordenadas pela próxima cobrança) das canceladas.
+export function splitSubscriptions(subscriptions) {
+  const active = subscriptions
+    .filter((s) => s.status === "active")
+    .sort((a, b) => a.nextBillingDate.localeCompare(b.nextBillingDate))
+  const canceled = subscriptions.filter((s) => s.status === "canceled")
+  return { active, canceled }
+}
+
+// ---------- Metas ----------
 
 // Saldo de uma meta: soma depósitos e subtrai retiradas do histórico.
 export function getGoalBalance(goalMovements, goalId) {
@@ -83,6 +95,9 @@ export function getGoalProgress(goal, goalMovements) {
     remaining: roundMoney(Math.max(0, goal.targetAmount - saved)),
   }
 }
+
+// ---------- Dashboard: listas ----------
+
 // Junta assinaturas ativas e despesas recorrentes numa lista só,
 // ordenada pela data de vencimento. "kind" diz de onde cada item veio.
 export function getUpcomingBills(subscriptions, recurringExpenses, limit = 5) {
@@ -115,6 +130,9 @@ export function getRecentTransactions(transactions, limit = 5) {
     .sort((a, b) => b.date.localeCompare(a.date))
     .slice(0, limit)
 }
+
+// ---------- Página de Transações: filtros ----------
+
 // Lista os meses ("YYYY-MM") que têm transações, do mais recente ao mais antigo.
 export function getAvailableMonths(transactions) {
   const months = new Set(transactions.map((t) => t.date.slice(0, 7)))

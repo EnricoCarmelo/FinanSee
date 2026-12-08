@@ -2,27 +2,47 @@ import { useState } from "react"
 import { Search, Plus } from "lucide-react"
 import Header from "../components/Header"
 import Modal from "../components/Modal"
+import ConfirmDialog from "../components/ConfirmDialog"
 import TransactionForm from "../components/TransactionForm"
 import TransactionList from "../components/TransactionList"
 import { useData } from "../hooks/useData"
 import { getAvailableMonths, filterTransactions } from "../utils/calculations"
-import { formatMonthLabel } from "../utils/formatters"
+import { formatMonthLabel, formatCurrency } from "../utils/formatters"
 
 function Transactions() {
-  const { transactions, categories, addTransaction } = useData()
+  const {
+    transactions,
+    categories,
+    addTransaction,
+    updateTransaction,
+    deleteTransaction,
+  } = useData()
 
-  // O que o usuário controla
+  // Filtros
   const [search, setSearch] = useState("")
   const [month, setMonth] = useState("all")
-  const [isFormOpen, setIsFormOpen] = useState(false)
 
-  // O que é calculado a partir disso (não precisa de estado)
+  // Controle dos modais
+  const [isCreating, setIsCreating] = useState(false)
+  const [editing, setEditing] = useState(null)   // transação em edição, ou null
+  const [deleting, setDeleting] = useState(null) // transação a excluir, ou null
+
   const availableMonths = getAvailableMonths(transactions)
   const filtered = filterTransactions(transactions, { search, month })
 
   function handleCreate(data) {
     addTransaction(data)
-    setIsFormOpen(false)
+    setIsCreating(false)
+  }
+
+  function handleUpdate(data) {
+    updateTransaction(editing.id, data)
+    setEditing(null)
+  }
+
+  function handleConfirmDelete() {
+    deleteTransaction(deleting.id)
+    setDeleting(null)
   }
 
   return (
@@ -32,7 +52,7 @@ function Transactions() {
           title="Transações"
           subtitle={`${filtered.length} movimentações encontradas`}
         />
-        <button className="button button--primary" onClick={() => setIsFormOpen(true)}>
+        <button className="button button--primary" onClick={() => setIsCreating(true)}>
           <Plus size={18} />
           Nova transação
         </button>
@@ -65,20 +85,45 @@ function Transactions() {
 
       <div className="panel">
         {filtered.length > 0 ? (
-          <TransactionList transactions={filtered} categories={categories} />
+          <TransactionList
+            transactions={filtered}
+            categories={categories}
+            onEdit={setEditing}
+            onDelete={setDeleting}
+          />
         ) : (
           <p className="empty-state">Nenhuma movimentação encontrada.</p>
         )}
       </div>
 
-      {isFormOpen && (
-        <Modal title="Nova transação" onClose={() => setIsFormOpen(false)}>
+      {isCreating && (
+        <Modal title="Nova transação" onClose={() => setIsCreating(false)}>
           <TransactionForm
             categories={categories}
             onSubmit={handleCreate}
-            onCancel={() => setIsFormOpen(false)}
+            onCancel={() => setIsCreating(false)}
           />
         </Modal>
+      )}
+
+      {editing && (
+        <Modal title="Editar transação" onClose={() => setEditing(null)}>
+          <TransactionForm
+            categories={categories}
+            initialValues={editing}
+            onSubmit={handleUpdate}
+            onCancel={() => setEditing(null)}
+          />
+        </Modal>
+      )}
+
+      {deleting && (
+        <ConfirmDialog
+          title="Excluir transação"
+          message={`Deseja excluir "${deleting.description}" (${formatCurrency(deleting.amount)})? Esta ação não pode ser desfeita.`}
+          onConfirm={handleConfirmDelete}
+          onCancel={() => setDeleting(null)}
+        />
       )}
     </>
   )
