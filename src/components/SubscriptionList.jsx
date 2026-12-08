@@ -1,9 +1,17 @@
-import { Pencil, Ban, RotateCcw } from "lucide-react"
+import { Pencil, Ban, RotateCcw, Check, History } from "lucide-react"
 import { formatCurrency, formatDate } from "../utils/formatters"
 import { getCycleLabel, getMonthlyEquivalent } from "../utils/recurrence"
 
-// onEdit, onCancel e onReactivate são opcionais.
-function SubscriptionList({ subscriptions, onEdit, onCancel, onReactivate }) {
+// onEdit, onCancel, onReactivate, onPay e onHistory são opcionais:
+// só aparece o botão cuja função for passada.
+function SubscriptionList({
+  subscriptions,
+  onEdit,
+  onCancel,
+  onReactivate,
+  onPay,
+  onHistory,
+}) {
   return (
     <ul className="list">
       {subscriptions.map((s) => {
@@ -36,11 +44,32 @@ function SubscriptionList({ subscriptions, onEdit, onCancel, onReactivate }) {
               </div>
 
               <div className="list__actions">
+                {!isCanceled && onPay && (
+                  <button
+                    className="icon-button icon-button--success"
+                    onClick={() => onPay(s)}
+                    aria-label={`Registrar pagamento de ${s.name}`}
+                    title="Registrar pagamento"
+                  >
+                    <Check size={16} />
+                  </button>
+                )}
+                {onHistory && (
+                  <button
+                    className="icon-button"
+                    onClick={() => onHistory(s)}
+                    aria-label={`Histórico de ${s.name}`}
+                    title="Histórico de pagamentos"
+                  >
+                    <History size={16} />
+                  </button>
+                )}
                 {onEdit && (
                   <button
                     className="icon-button"
                     onClick={() => onEdit(s)}
                     aria-label={`Editar ${s.name}`}
+                    title="Editar"
                   >
                     <Pencil size={16} />
                   </button>
@@ -50,6 +79,7 @@ function SubscriptionList({ subscriptions, onEdit, onCancel, onReactivate }) {
                     className="icon-button icon-button--danger"
                     onClick={() => onCancel(s)}
                     aria-label={`Cancelar ${s.name}`}
+                    title="Cancelar assinatura"
                   >
                     <Ban size={16} />
                   </button>
@@ -59,6 +89,7 @@ function SubscriptionList({ subscriptions, onEdit, onCancel, onReactivate }) {
                     className="icon-button"
                     onClick={() => onReactivate(s)}
                     aria-label={`Reativar ${s.name}`}
+                    title="Reativar"
                   >
                     <RotateCcw size={16} />
                   </button>

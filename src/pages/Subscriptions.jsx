@@ -6,28 +6,46 @@ import ConfirmDialog from "../components/ConfirmDialog"
 import SummaryCard from "../components/SummaryCard"
 import SubscriptionForm from "../components/SubscriptionForm"
 import SubscriptionList from "../components/SubscriptionList"
+import PaymentForm from "../components/PaymentForm"
+import TransactionList from "../components/TransactionList"
 import { useData } from "../hooks/useData"
-import { getSubscriptionsSummary, splitSubscriptions } from "../utils/calculations"
+import {
+  getSubscriptionsSummary,
+  splitSubscriptions,
+  sumByType,
+} from "../utils/calculations"
+import { getPaymentsBySource } from "../utils/recurrence"
+import { formatCurrency, formatDate } from "../utils/formatters"
 
 function Subscriptions() {
   const {
     subscriptions,
+    transactions,
     categories,
     addSubscription,
     updateSubscription,
     cancelSubscription,
     reactivateSubscription,
+    paySubscription,
   } = useData()
 
-  // Controle dos modais
+  // Controle dos modais (cada um guarda a assinatura selecionada, ou null)
   const [isCreating, setIsCreating] = useState(false)
-  const [editing, setEditing] = useState(null)   // assinatura em edição, ou null
-  const [canceling, setCanceling] = useState(null) // assinatura a cancelar, ou null
+  const [editing, setEditing] = useState(null)
+  const [canceling, setCanceling] = useState(null)
+  const [paying, setPaying] = useState(null)
+  const [viewingHistory, setViewingHistory] = useState(null)
 
   const summary = getSubscriptionsSummary(subscriptions)
   const { active, canceled } = splitSubscriptions(subscriptions)
 
   const activeLabel = summary.activeCount === 1 ? "assinatura ativa" : "assinaturas ativas"
+
+  // Histórico da assinatura aberta no modal (calculado a partir das transações)
+  const payments = viewingHistory
+    ? getPaymentsBySource(transactions, "subscription", viewingHistory.id)
+    : []
+  const totalPaid = sumByType(payments, "expense")
 
   function handleCreate(data) {
     addSubscription(data)
@@ -42,6 +60,11 @@ function Subscriptions() {
   function handleConfirmCancel() {
     cancelSubscription(canceling.id)
     setCanceling(null)
+  }
+
+  function handlePay(data) {
+    paySubscription(paying.id, data)
+    setPaying(null)
   }
 
   return (
@@ -69,6 +92,8 @@ function Subscriptions() {
         {active.length > 0 ? (
           <SubscriptionList
             subscriptions={active}
+            onPay={setPaying}
+            onHistory={setViewingHistory}
             onEdit={setEditing}
             onCancel={setCanceling}
           />
@@ -84,6 +109,7 @@ function Subscriptions() {
           </div>
           <SubscriptionList
             subscriptions={canceled}
+            onHistory={setViewingHistory}
             onEdit={setEditing}
             onReactivate={(s) => reactivateSubscription(s.id)}
           />
@@ -119,6 +145,39 @@ function Subscriptions() {
           onConfirm={handleConfirmCancel}
           onCancel={() => setCanceling(null)}
         />
+      )}
+
+      {paying && (
+        <Modal title="Registrar pagamento" onClose={() => setPaying(null)}>
+          <p className="confirm__message">
+            {paying.name} · vencimento em {formatDate(paying.nextBillingDate)}. Ao registrar,
+            a próxima cobrança avança automaticamente.
+          </p>
+          <PaymentForm
+            defaultAmount={paying.amount}
+            onSubmit={handlePay}
+            onCancel={() => setPaying(null)}
+          />
+        </Modal>
+      )}
+
+      {viewingHistory && (
+        <Modal
+          title={`Histórico: ${viewingHistory.name}`}
+          onClose={() => setViewingHistory(null)}
+        >
+          {payments.length > 0 ? (
+            <>
+              <p className="history-summary">
+                {payments.length} {payments.length === 1 ? "pagamento" : "pagamentos"} ·
+                total pago <strong>{formatCurrency(totalPaid)}</strong>
+              </p>
+              <TransactionList transactions={payments} categories={categories} />
+            </>
+          ) : (
+            <p className="empty-state">Nenhum pagamento registrado ainda.</p>
+          )}
+        </Modal>
       )}
     </>
   )

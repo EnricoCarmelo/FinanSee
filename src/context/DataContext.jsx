@@ -7,6 +7,7 @@ import {
   goals as initialGoals,
   goalMovements as initialGoalMovements,
 } from "../data/mockData"
+import { getNextBillingDate } from "../utils/recurrence"
 
 // O "quadro de avisos". Começa vazio; o Provider preenche.
 export const DataContext = createContext(null)
@@ -67,6 +68,34 @@ export function DataProvider({ children }) {
     updateSubscription(id, { status: "active" })
   }
 
+  // Registrar um pagamento faz duas coisas:
+  // 1) cria UMA transação de despesa ligada à assinatura (sourceType/sourceId);
+  // 2) avança a próxima cobrança, para o mesmo ciclo não ser pago duas vezes.
+  // A assinatura em si nunca soma nas despesas; só a transação soma.
+  function paySubscription(id, { date, amount }) {
+    const subscription = subscriptions.find((s) => s.id === id)
+    if (!subscription || subscription.status !== "active") return
+
+    const payment = {
+      id: crypto.randomUUID(),
+      type: "expense",
+      description: subscription.name,
+      amount,
+      date,
+      categoryId: subscription.categoryId,
+      sourceType: "subscription",
+      sourceId: id,
+    }
+
+    setTransactions((current) => [payment, ...current])
+    updateSubscription(id, {
+      nextBillingDate: getNextBillingDate(
+        subscription.nextBillingDate,
+        subscription.billingCycle
+      ),
+    })
+  }
+
   const value = {
     categories,
     transactions,
@@ -78,6 +107,7 @@ export function DataProvider({ children }) {
     updateSubscription,
     cancelSubscription,
     reactivateSubscription,
+    paySubscription,
     recurringExpenses,
     setRecurringExpenses,
     goals,
