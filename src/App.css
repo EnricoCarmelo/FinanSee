@@ -805,3 +805,76 @@
   color: var(--color-text-muted);
   font-weight: 500;
 }
+/* ---------- Relatórios ---------- */
+.report-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr));
+  gap: var(--space-4);
+}
+
+.report-grid .chart-card {
+  margin-top: 0;
+}
+
+.report-grid__wide {
+  grid-column: 1 / -1;
+}
+
+.compare-selectors {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+}
+
+.compare-selectors__vs {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.table-scroll {
+  overflow-x: auto;
+}
+
+.compare-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--font-size-sm);
+}
+
+.compare-table th {
+  padding: var(--space-2) var(--space-3);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-xs);
+  font-weight: 500;
+  text-align: right;
+}
+
+.compare-table td {
+  padding: var(--space-3);
+  border-top: 1px solid var(--color-border);
+  text-align: right;
+  white-space: nowrap;
+}
+
+.compare-table th:first-child,
+.compare-table td:first-child {
+  text-align: left;
+}
+
+.compare-table__diff {
+  font-weight: 600;
+}
+
+.compare-table__diff--positive {
+  color: var(--color-primary);
+}
+
+.compare-table__diff--negative {
+  color: var(--color-danger);
+}
+
+.compare-table__diff--neutral {
+  color: var(--color-text-muted);
+}
