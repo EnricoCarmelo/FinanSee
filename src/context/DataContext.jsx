@@ -96,6 +96,24 @@ export function DataProvider({ children }) {
     })
   }
 
+  // ---------- Despesas recorrentes ----------
+  // Também são cadastros: não somam nas despesas. Só o pagamento (Parte C) soma.
+  function addRecurringExpense(data) {
+    const newExpense = { ...data, id: crypto.randomUUID() }
+    setRecurringExpenses((current) => [newExpense, ...current])
+  }
+
+  function updateRecurringExpense(id, changes) {
+    setRecurringExpenses((current) =>
+      current.map((e) => (e.id === id ? { ...e, ...changes } : e))
+    )
+  }
+
+  // Excluir remove só o cadastro. Pagamentos já feitos continuam em transactions.
+  function deleteRecurringExpense(id) {
+    setRecurringExpenses((current) => current.filter((e) => e.id !== id))
+  }
+
   const value = {
     categories,
     transactions,
@@ -109,7 +127,9 @@ export function DataProvider({ children }) {
     reactivateSubscription,
     paySubscription,
     recurringExpenses,
-    setRecurringExpenses,
+    addRecurringExpense,
+    updateRecurringExpense,
+    deleteRecurringExpense,
     goals,
     setGoals,
     goalMovements,
