@@ -1,8 +1,9 @@
 import { useState } from "react"
-import { Search, Plus } from "lucide-react"
+import { Search, Plus, ArrowLeftRight } from "lucide-react"
 import Header from "../components/Header"
 import Modal from "../components/Modal"
 import ConfirmDialog from "../components/ConfirmDialog"
+import EmptyState from "../components/EmptyState"
 import TransactionForm from "../components/TransactionForm"
 import TransactionList from "../components/TransactionList"
 import { useData } from "../hooks/useData"
@@ -34,6 +35,7 @@ function Transactions() {
 
   const availableMonths = getAvailableMonths(transactions)
   const filtered = filterTransactions(transactions, { search, month })
+  const countLabel = filtered.length === 1 ? "movimentação encontrada" : "movimentações encontradas"
 
   function handleCreate(data) {
     addTransaction(data)
@@ -63,7 +65,11 @@ function Transactions() {
       <div className="page-top">
         <Header
           title="Transações"
-          subtitle={`${filtered.length} movimentações encontradas`}
+          subtitle={
+            transactions.length === 0
+              ? "Nenhuma movimentação ainda"
+              : `${filtered.length} ${countLabel}`
+          }
         />
         <button className="button button--primary" onClick={() => setIsCreating(true)}>
           <Plus size={18} />
@@ -71,33 +77,45 @@ function Transactions() {
         </button>
       </div>
 
-      <div className="filters">
-        <label className="search-field">
-          <Search size={18} />
-          <input
-            type="text"
-            placeholder="Pesquisar por descrição..."
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-          />
-        </label>
+      {transactions.length > 0 && (
+        <div className="filters">
+          <label className="search-field">
+            <Search size={18} />
+            <input
+              type="text"
+              placeholder="Pesquisar por descrição..."
+              aria-label="Pesquisar por descrição"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+            />
+          </label>
 
-        <select
-          className="select-field"
-          value={month}
-          onChange={(e) => setMonth(e.target.value)}
-        >
-          <option value="all">Todos os meses</option>
-          {availableMonths.map((m) => (
-            <option key={m} value={m}>
-              {formatMonthLabel(m)}
-            </option>
-          ))}
-        </select>
-      </div>
+          <select
+            className="select-field"
+            value={month}
+            onChange={(e) => setMonth(e.target.value)}
+            aria-label="Filtrar por mês"
+          >
+            <option value="all">Todos os meses</option>
+            {availableMonths.map((m) => (
+              <option key={m} value={m}>
+                {formatMonthLabel(m)}
+              </option>
+            ))}
+          </select>
+        </div>
+      )}
 
       <div className="panel">
-        {filtered.length > 0 ? (
+        {transactions.length === 0 ? (
+          <EmptyState
+            icon={ArrowLeftRight}
+            title="Nenhuma transação ainda"
+            text="Registre sua primeira receita ou despesa para começar a acompanhar suas finanças."
+            actionLabel="Nova transação"
+            onAction={() => setIsCreating(true)}
+          />
+        ) : filtered.length > 0 ? (
           <TransactionList
             transactions={filtered}
             categories={categories}

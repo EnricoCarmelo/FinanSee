@@ -1,8 +1,9 @@
 import { useState } from "react"
-import { Wallet, Target, Plus, PlusCircle, MinusCircle } from "lucide-react"
+import { Wallet, Target, Plus, PlusCircle, MinusCircle, Trash2 } from "lucide-react"
 import Header from "../components/Header"
 import Modal from "../components/Modal"
 import ConfirmDialog from "../components/ConfirmDialog"
+import EmptyState from "../components/EmptyState"
 import SummaryCard from "../components/SummaryCard"
 import GoalForm from "../components/GoalForm"
 import GoalMovementForm from "../components/GoalMovementForm"
@@ -10,10 +11,18 @@ import GoalCard from "../components/GoalCard"
 import { useData } from "../hooks/useData"
 import { getToday, formatCurrency, formatDate, formatMonthLabel } from "../utils/formatters"
 import { getGoalBalance } from "../utils/calculations"
-import { getGoalStats, getGoalsTotals, getMonthlyNet } from "../utils/goals"
+import { getGoalStats, getGoalsTotals, getMonthlyNet, canDeleteMovement } from "../utils/goals"
 
 function Goals() {
-  const { goals, goalMovements, addGoal, updateGoal, deleteGoal, addGoalMovement } = useData()
+  const {
+    goals,
+    goalMovements,
+    addGoal,
+    updateGoal,
+    deleteGoal,
+    addGoalMovement,
+    deleteGoalMovement,
+  } = useData()
 
   // Controle dos modais
   const [isCreating, setIsCreating] = useState(false)
@@ -21,6 +30,8 @@ function Goals() {
   const [deleting, setDeleting] = useState(null)
   const [moving, setMoving] = useState(null)   // { goal, type } ou null
   const [viewing, setViewing] = useState(null) // meta com histórico aberto, ou null
+  const [deletingMovement, setDeletingMovement] = useState(null) // movimento a excluir, ou null
+  const [historyError, setHistoryError] = useState("")
 
   const today = getToday()
   const totals = getGoalsTotals(goals, goalMovements)
@@ -64,6 +75,28 @@ function Goals() {
     setMoving(null)
   }
 
+  function closeHistory() {
+    setViewing(null)
+    setHistoryError("")
+  }
+
+  // Só deixa excluir se o saldo da meta não ficar negativo em nenhum momento.
+  function handleAskDeleteMovement(movement) {
+    if (canDeleteMovement(goalMovements, movement.id)) {
+      setHistoryError("")
+      setDeletingMovement(movement)
+    } else {
+      setHistoryError(
+        "Não é possível excluir este depósito: o saldo da meta ficaria negativo. Exclua antes as retiradas posteriores."
+      )
+    }
+  }
+
+  function handleConfirmDeleteMovement() {
+    deleteGoalMovement(deletingMovement.id)
+    setDeletingMovement(null)
+  }
+
   return (
     <>
       <div className="page-top">
@@ -99,7 +132,13 @@ function Goals() {
         </div>
       ) : (
         <div className="panel section-gap">
-          <p className="empty-state">Você ainda não tem metas. Crie a primeira!</p>
+          <EmptyState
+            icon={Target}
+            title="Nenhuma meta ainda"
+            text="Crie um objetivo, como um computador, uma viagem ou uma reserva, e acompanhe quanto falta."
+            actionLabel="Criar primeira meta"
+            onAction={() => setIsCreating(true)}
+          />
         </div>
       )}
 
@@ -147,12 +186,18 @@ function Goals() {
       )}
 
       {viewing && (
-        <Modal title={`Histórico: ${viewing.name}`} onClose={() => setViewing(null)}>
+        <Modal title={`Histórico: ${viewing.name}`} onClose={closeHistory}>
           <p className="history-summary">
             Saldo atual:{" "}
             <strong>{formatCurrency(getGoalBalance(goalMovements, viewing.id))}</strong> · meta
             criada em {formatDate(viewing.createdAt)}
           </p>
+
+          {historyError && (
+            <div className="alert" role="alert">
+              {historyError}
+            </div>
+          )}
 
           <h3 className="history-title">Economizado por mês</h3>
           {viewingMonthly.length > 0 ? (
@@ -178,6 +223,7 @@ function Goals() {
               <ul className="list">
                 {viewingMovements.map((m) => {
                   const isDeposit = m.type === "deposit"
+                  const label = isDeposit ? "Depósito" : "Retirada"
                   return (
                     <li key={m.id} className="list__item">
                       <div className="list__left">
@@ -187,15 +233,26 @@ function Goals() {
                           {isDeposit ? <PlusCircle size={16} /> : <MinusCircle size={16} />}
                         </span>
                         <div>
-                          <p className="list__name">{isDeposit ? "Depósito" : "Retirada"}</p>
+                          <p className="list__name">{label}</p>
                           <p className="list__meta">{formatDate(m.date)}</p>
                         </div>
                       </div>
-                      <span
-                        className={`list__amount list__amount--${isDeposit ? "positive" : "negative"}`}
-                      >
-                        {isDeposit ? "+" : "-"} {formatCurrency(m.amount)}
-                      </span>
+
+                      <div className="list__right">
+                        <span
+                          className={`list__amount list__amount--${isDeposit ? "positive" : "negative"}`}
+                        >
+                          {isDeposit ? "+" : "-"} {formatCurrency(m.amount)}
+                        </span>
+                        <button
+                          className="icon-button icon-button--danger"
+                          onClick={() => handleAskDeleteMovement(m)}
+                          aria-label={`Excluir ${label.toLowerCase()} de ${formatCurrency(m.amount)}`}
+                          title="Excluir movimentação"
+                        >
+                          <Trash2 size={16} />
+                        </button>
+                      </div>
                     </li>
                   )
                 })}
@@ -203,6 +260,15 @@ function Goals() {
             </>
           )}
         </Modal>
+      )}
+
+      {deletingMovement && (
+        <ConfirmDialog
+          title="Excluir movimentação"
+          message={`Deseja excluir ${deletingMovement.type === "deposit" ? "o depósito" : "a retirada"} de ${formatCurrency(deletingMovement.amount)} (${formatDate(deletingMovement.date)})? O saldo da meta será recalculado.`}
+          onConfirm={handleConfirmDeleteMovement}
+          onCancel={() => setDeletingMovement(null)}
+        />
       )}
     </>
   )

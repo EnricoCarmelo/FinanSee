@@ -1,4 +1,5 @@
-import { Wallet, TrendingUp, TrendingDown } from "lucide-react"
+import { Link } from "react-router-dom"
+import { Wallet, TrendingUp, TrendingDown, Target, CalendarClock, ArrowLeftRight } from "lucide-react"
 import Header from "../components/Header"
 import SummaryCard from "../components/SummaryCard"
 import IncomeExpenseChart from "../components/IncomeExpenseChart"
@@ -6,6 +7,7 @@ import SubscriptionSummary from "../components/SubscriptionSummary"
 import GoalsProgress from "../components/GoalsProgress"
 import UpcomingBills from "../components/UpcomingBills"
 import TransactionList from "../components/TransactionList"
+import EmptyState from "../components/EmptyState"
 import { useData } from "../hooks/useData"
 import {
   getMonthSummary,
@@ -26,15 +28,41 @@ function Dashboard() {
     goals,
     goalMovements,
   } = useData()
+
   const summary = getMonthSummary(transactions, CURRENT_MONTH)
   const chartData = getChartData(transactions, ["2026-11", "2026-12"])
   const subscriptionsSummary = getSubscriptionsSummary(subscriptions)
   const upcomingBills = getUpcomingBills(subscriptions, recurringExpenses)
   const recentTransactions = getRecentTransactions(transactions)
 
+  // Usuário novo: nada cadastrado ainda
+  const hasAnyData =
+    transactions.length + subscriptions.length + recurringExpenses.length + goals.length > 0
+
   return (
     <>
       <Header title="Olá, Usuário" subtitle="Dezembro de 2026" />
+
+      {!hasAnyData && (
+        <div className="panel welcome">
+          <h2 className="panel__title">Bem-vindo ao FinanSee</h2>
+          <p className="welcome__text">
+            Seu painel está vazio por enquanto. Registre uma movimentação, cadastre uma
+            assinatura ou crie uma meta, e tudo passa a aparecer aqui.
+          </p>
+          <div className="welcome__actions">
+            <Link className="button button--primary" to="/transacoes">
+              Registrar transação
+            </Link>
+            <Link className="button button--ghost" to="/assinaturas">
+              Cadastrar assinatura
+            </Link>
+            <Link className="button button--ghost" to="/metas">
+              Criar meta
+            </Link>
+          </div>
+        </div>
+      )}
 
       <div className="card-grid">
         <SummaryCard label="Saldo disponível" value={summary.balance} icon={Wallet} variant="positive" />
@@ -42,21 +70,66 @@ function Dashboard() {
         <SummaryCard label="Despesas" value={summary.expenses} icon={TrendingDown} variant="negative" />
       </div>
 
-      <IncomeExpenseChart data={chartData} />
+      {transactions.length > 0 ? (
+        <IncomeExpenseChart data={chartData} />
+      ) : (
+        <div className="chart-card">
+          <h2 className="chart-card__title">Receitas e despesas</h2>
+          <p className="empty-state">Registre transações para ver o gráfico.</p>
+        </div>
+      )}
 
       <div className="dashboard-grid">
         <SubscriptionSummary summary={subscriptionsSummary} />
-        <GoalsProgress goals={goals} goalMovements={goalMovements} />
+
+        {goals.length > 0 ? (
+          <GoalsProgress goals={goals} goalMovements={goalMovements} />
+        ) : (
+          <div className="panel">
+            <div className="panel__header">
+              <h2 className="panel__title">Metas</h2>
+            </div>
+            <EmptyState
+              icon={Target}
+              text="Crie uma meta para acompanhar seu progresso."
+              actionLabel="Criar meta"
+              to="/metas"
+            />
+          </div>
+        )}
       </div>
 
       <div className="dashboard-grid">
-        <UpcomingBills bills={upcomingBills} />
+        {upcomingBills.length > 0 ? (
+          <UpcomingBills bills={upcomingBills} />
+        ) : (
+          <div className="panel">
+            <div className="panel__header">
+              <h2 className="panel__title">Próximas cobranças</h2>
+            </div>
+            <EmptyState
+              icon={CalendarClock}
+              text="Nenhuma assinatura ou despesa recorrente cadastrada."
+              actionLabel="Cadastrar assinatura"
+              to="/assinaturas"
+            />
+          </div>
+        )}
 
         <div className="panel">
           <div className="panel__header">
             <h2 className="panel__title">Últimas movimentações</h2>
           </div>
-          <TransactionList transactions={recentTransactions} categories={categories} />
+          {recentTransactions.length > 0 ? (
+            <TransactionList transactions={recentTransactions} categories={categories} />
+          ) : (
+            <EmptyState
+              icon={ArrowLeftRight}
+              text="Suas movimentações aparecerão aqui."
+              actionLabel="Registrar transação"
+              to="/transacoes"
+            />
+          )}
         </div>
       </div>
     </>

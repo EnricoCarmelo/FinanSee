@@ -878,3 +878,120 @@
 .compare-table__diff--neutral {
   color: var(--color-text-muted);
 }
+/* ---------- Estados vazios ---------- */
+.empty-block {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-6) var(--space-4);
+  text-align: center;
+}
+
+.empty-block__icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  margin-bottom: var(--space-2);
+  border-radius: var(--radius-md);
+  background-color: var(--color-primary-soft);
+  color: var(--color-primary);
+}
+
+.empty-block__title {
+  font-weight: 600;
+}
+
+.empty-block__text {
+  max-width: 360px;
+  margin-bottom: var(--space-2);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.welcome {
+  margin-bottom: var(--space-5);
+}
+
+.welcome__text {
+  margin: var(--space-2) 0 var(--space-4);
+  max-width: 560px;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.welcome__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+/* Alerta dentro do histórico da meta */
+.modal .alert {
+  margin-bottom: var(--space-3);
+}
+
+/* ---------- Acessibilidade ---------- */
+:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+/* Campos já mostram o foco pela borda verde */
+.field__input:focus-visible,
+.select-field:focus-visible,
+.search-field input:focus-visible {
+  outline: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* ---------- Responsividade: ajustes finos ---------- */
+@media (max-width: 768px) {
+  /* Menu fechado não pode ser alcançado pelo Tab */
+  .sidebar {
+    visibility: hidden;
+    transition: transform var(--transition), visibility 0s linear 0.2s;
+  }
+
+  .sidebar--open {
+    visibility: visible;
+    transition-delay: 0s;
+  }
+}
+
+@media (max-width: 600px) {
+  /* Linhas com valor e botões passam a quebrar em duas linhas */
+  .list__item {
+    flex-wrap: wrap;
+  }
+
+  .list__right {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  /* Alvos de toque maiores */
+  .icon-button {
+    width: 40px;
+    height: 40px;
+  }
+
+  .goal-card__actions {
+    flex-wrap: wrap;
+  }
+
+  .modal {
+    padding: var(--space-4);
+  }
+}

@@ -1,24 +1,31 @@
 import { createContext, useState } from "react"
 import {
   categories as initialCategories,
-  transactions as initialTransactions,
-  subscriptions as initialSubscriptions,
-  recurringExpenses as initialRecurringExpenses,
-  goals as initialGoals,
-  goalMovements as initialGoalMovements,
+  transactions as demoTransactions,
+  subscriptions as demoSubscriptions,
+  recurringExpenses as demoRecurringExpenses,
+  goals as demoGoals,
+  goalMovements as demoGoalMovements,
 } from "../data/mockData"
 import { getNextBillingDate } from "../utils/recurrence"
+
+// Interruptor de desenvolvimento:
+// false = o sistema começa vazio (como um usuário novo)
+// true  = carrega os dados fictícios do mockData.js (só para conferir visualmente)
+const USE_DEMO_DATA = false
+const initial = (demoList) => (USE_DEMO_DATA ? demoList : [])
 
 // O "quadro de avisos". Começa vazio; o Provider preenche.
 export const DataContext = createContext(null)
 
 export function DataProvider({ children }) {
+  // As categorias são o conjunto padrão de todo usuário novo.
   const [categories] = useState(initialCategories)
-  const [transactions, setTransactions] = useState(initialTransactions)
-  const [subscriptions, setSubscriptions] = useState(initialSubscriptions)
-  const [recurringExpenses, setRecurringExpenses] = useState(initialRecurringExpenses)
-  const [goals, setGoals] = useState(initialGoals)
-  const [goalMovements, setGoalMovements] = useState(initialGoalMovements)
+  const [transactions, setTransactions] = useState(initial(demoTransactions))
+  const [subscriptions, setSubscriptions] = useState(initial(demoSubscriptions))
+  const [recurringExpenses, setRecurringExpenses] = useState(initial(demoRecurringExpenses))
+  const [goals, setGoals] = useState(initial(demoGoals))
+  const [goalMovements, setGoalMovements] = useState(initial(demoGoalMovements))
 
   // ---------- Transações ----------
   // Todas as alterações passam por estas funções.
@@ -144,7 +151,6 @@ export function DataProvider({ children }) {
     const newGoal = {
       ...data,
       id: crypto.randomUUID(),
-      createdAt: data.createdAt,
       status: "active",
     }
     setGoals((current) => [newGoal, ...current])
@@ -166,6 +172,11 @@ export function DataProvider({ children }) {
   function addGoalMovement(goalId, { type, amount, date }) {
     const movement = { id: crypto.randomUUID(), goalId, type, amount, date }
     setGoalMovements((current) => [movement, ...current])
+  }
+
+  // A tela confere antes (canDeleteMovement) se o saldo não ficará negativo.
+  function deleteGoalMovement(id) {
+    setGoalMovements((current) => current.filter((m) => m.id !== id))
   }
 
   const value = {
@@ -191,6 +202,7 @@ export function DataProvider({ children }) {
     deleteGoal,
     goalMovements,
     addGoalMovement,
+    deleteGoalMovement,
   }
 
   return <DataContext.Provider value={value}>{children}</DataContext.Provider>

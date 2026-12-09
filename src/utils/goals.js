@@ -93,3 +93,25 @@ export function getGoalsTotals(goals, goalMovements) {
     activeCount: goals.length - completedCount,
   }
 }
+// Confere se um movimento pode ser excluído sem deixar o saldo da meta
+// negativo em nenhum momento do histórico (em ordem de data; depósitos primeiro no mesmo dia).
+export function canDeleteMovement(goalMovements, movementId) {
+  const target = goalMovements.find((m) => m.id === movementId)
+  if (!target) return false
+
+  const remaining = goalMovements
+    .filter((m) => m.goalId === target.goalId && m.id !== movementId)
+    .sort((a, b) => {
+      const byDate = a.date.localeCompare(b.date)
+      if (byDate !== 0) return byDate
+      if (a.type === b.type) return 0
+      return a.type === "deposit" ? -1 : 1
+    })
+
+  let balance = 0
+  for (const m of remaining) {
+    balance += m.type === "deposit" ? m.amount : -m.amount
+    if (roundMoney(balance) < 0) return false
+  }
+  return true
+}
