@@ -702,3 +702,15 @@
   font-size: var(--font-size-sm);
   font-weight: 500;
 }
+/* ---------- Ajuste: espaço abaixo do cabeçalho com botão ---------- */
+.page-top {
+  margin-bottom: var(--space-6);
+}
+
+.page-top .page-header {
+  margin-bottom: 0;
+}
+
+.section-gap {
+  margin-top: var(--space-5);
+}

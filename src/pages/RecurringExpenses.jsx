@@ -6,23 +6,31 @@ import ConfirmDialog from "../components/ConfirmDialog"
 import SummaryCard from "../components/SummaryCard"
 import RecurringExpenseForm from "../components/RecurringExpenseForm"
 import RecurringExpenseList from "../components/RecurringExpenseList"
+import PaymentForm from "../components/PaymentForm"
+import TransactionList from "../components/TransactionList"
 import { useData } from "../hooks/useData"
-import { getToday, formatCurrency } from "../utils/formatters"
+import { getToday, formatCurrency, formatDate } from "../utils/formatters"
+import { sumByType } from "../utils/calculations"
+import { getPaymentsBySource } from "../utils/recurrence"
 import { getRecurringSummary, splitRecurringExpenses } from "../utils/recurringExpenses"
 
 function RecurringExpenses() {
   const {
     recurringExpenses,
+    transactions,
     categories,
     addRecurringExpense,
     updateRecurringExpense,
     deleteRecurringExpense,
+    payRecurringExpense,
   } = useData()
 
   // Controle dos modais (cada um guarda o item selecionado, ou null)
   const [isCreating, setIsCreating] = useState(false)
   const [editing, setEditing] = useState(null)
   const [deleting, setDeleting] = useState(null)
+  const [paying, setPaying] = useState(null)
+  const [viewingHistory, setViewingHistory] = useState(null)
 
   const today = getToday()
   const summary = getRecurringSummary(recurringExpenses, today)
@@ -30,6 +38,12 @@ function RecurringExpenses() {
 
   const countLabel = summary.count === 1 ? "despesa recorrente" : "despesas recorrentes"
   const pendingLabel = summary.pendingCount === 1 ? "despesa pendente" : "despesas pendentes"
+
+  // Histórico da despesa aberta no modal (calculado a partir das transações)
+  const payments = viewingHistory
+    ? getPaymentsBySource(transactions, "recurring", viewingHistory.id)
+    : []
+  const totalPaid = sumByType(payments, "expense")
 
   function handleCreate(data) {
     addRecurringExpense(data)
@@ -44,6 +58,21 @@ function RecurringExpenses() {
   function handleConfirmDelete() {
     deleteRecurringExpense(deleting.id)
     setDeleting(null)
+  }
+
+  function handlePay(data) {
+    payRecurringExpense(paying.id, data)
+    setPaying(null)
+  }
+
+  // Props de ação compartilhadas pelas duas listas
+  const listActions = {
+    categories,
+    today,
+    onPay: setPaying,
+    onHistory: setViewingHistory,
+    onEdit: setEditing,
+    onDelete: setDeleting,
   }
 
   return (
@@ -78,13 +107,7 @@ function RecurringExpenses() {
           <div className="panel__header">
             <h2 className="panel__title">Pendentes</h2>
           </div>
-          <RecurringExpenseList
-            expenses={pending}
-            categories={categories}
-            today={today}
-            onEdit={setEditing}
-            onDelete={setDeleting}
-          />
+          <RecurringExpenseList expenses={pending} {...listActions} />
         </div>
       )}
 
@@ -93,13 +116,7 @@ function RecurringExpenses() {
           <h2 className="panel__title">Próximos vencimentos</h2>
         </div>
         {upcoming.length > 0 ? (
-          <RecurringExpenseList
-            expenses={upcoming}
-            categories={categories}
-            today={today}
-            onEdit={setEditing}
-            onDelete={setDeleting}
-          />
+          <RecurringExpenseList expenses={upcoming} {...listActions} />
         ) : (
           <p className="empty-state">Nenhuma despesa a vencer.</p>
         )}
@@ -133,6 +150,39 @@ function RecurringExpenses() {
           onConfirm={handleConfirmDelete}
           onCancel={() => setDeleting(null)}
         />
+      )}
+
+      {paying && (
+        <Modal title="Registrar pagamento" onClose={() => setPaying(null)}>
+          <p className="confirm__message">
+            {paying.name} · vencimento em {formatDate(paying.dueDate)}. Ao registrar,
+            o vencimento avança automaticamente.
+          </p>
+          <PaymentForm
+            defaultAmount={paying.amount}
+            onSubmit={handlePay}
+            onCancel={() => setPaying(null)}
+          />
+        </Modal>
+      )}
+
+      {viewingHistory && (
+        <Modal
+          title={`Histórico: ${viewingHistory.name}`}
+          onClose={() => setViewingHistory(null)}
+        >
+          {payments.length > 0 ? (
+            <>
+              <p className="history-summary">
+                {payments.length} {payments.length === 1 ? "pagamento" : "pagamentos"} ·
+                total pago <strong>{formatCurrency(totalPaid)}</strong>
+              </p>
+              <TransactionList transactions={payments} categories={categories} />
+            </>
+          ) : (
+            <p className="empty-state">Nenhum pagamento registrado ainda.</p>
+          )}
+        </Modal>
       )}
     </>
   )

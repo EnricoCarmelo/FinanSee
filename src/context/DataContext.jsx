@@ -97,7 +97,7 @@ export function DataProvider({ children }) {
   }
 
   // ---------- Despesas recorrentes ----------
-  // Também são cadastros: não somam nas despesas. Só o pagamento (Parte C) soma.
+  // Também são cadastros: não somam nas despesas. Só o pagamento soma.
   function addRecurringExpense(data) {
     const newExpense = { ...data, id: crypto.randomUUID() }
     setRecurringExpenses((current) => [newExpense, ...current])
@@ -112,6 +112,29 @@ export function DataProvider({ children }) {
   // Excluir remove só o cadastro. Pagamentos já feitos continuam em transactions.
   function deleteRecurringExpense(id) {
     setRecurringExpenses((current) => current.filter((e) => e.id !== id))
+  }
+
+  // Mesma regra das assinaturas: cria UMA transação ligada à despesa
+  // (sourceType "recurring") e avança o vencimento pelo ciclo.
+  function payRecurringExpense(id, { date, amount }) {
+    const expense = recurringExpenses.find((e) => e.id === id)
+    if (!expense) return
+
+    const payment = {
+      id: crypto.randomUUID(),
+      type: "expense",
+      description: expense.name,
+      amount,
+      date,
+      categoryId: expense.categoryId,
+      sourceType: "recurring",
+      sourceId: id,
+    }
+
+    setTransactions((current) => [payment, ...current])
+    updateRecurringExpense(id, {
+      dueDate: getNextBillingDate(expense.dueDate, expense.billingCycle),
+    })
   }
 
   const value = {
@@ -130,6 +153,7 @@ export function DataProvider({ children }) {
     addRecurringExpense,
     updateRecurringExpense,
     deleteRecurringExpense,
+    payRecurringExpense,
     goals,
     setGoals,
     goalMovements,

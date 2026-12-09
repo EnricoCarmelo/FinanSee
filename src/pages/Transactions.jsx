@@ -9,6 +9,11 @@ import { useData } from "../hooks/useData"
 import { getAvailableMonths, filterTransactions } from "../utils/calculations"
 import { formatMonthLabel, formatCurrency } from "../utils/formatters"
 
+const SOURCE_LABELS = {
+  subscription: "uma assinatura",
+  recurring: "uma despesa recorrente",
+}
+
 function Transactions() {
   const {
     transactions,
@@ -43,6 +48,14 @@ function Transactions() {
   function handleConfirmDelete() {
     deleteTransaction(deleting.id)
     setDeleting(null)
+  }
+
+  // Mensagem de exclusão; avisa quando a transação é um pagamento de assinatura ou recorrente.
+  function getDeleteMessage(transaction) {
+    const base = `Deseja excluir "${transaction.description}" (${formatCurrency(transaction.amount)})? Esta ação não pode ser desfeita.`
+    if (!transaction.sourceType) return base
+
+    return `${base} Atenção: esta transação é o pagamento de ${SOURCE_LABELS[transaction.sourceType]}. Ao excluí-la, ela sai do histórico de pagamentos, mas a próxima data de vencimento não volta sozinha. Se precisar, corrija a data pelo botão de editar na página correspondente.`
   }
 
   return (
@@ -120,7 +133,7 @@ function Transactions() {
       {deleting && (
         <ConfirmDialog
           title="Excluir transação"
-          message={`Deseja excluir "${deleting.description}" (${formatCurrency(deleting.amount)})? Esta ação não pode ser desfeita.`}
+          message={getDeleteMessage(deleting)}
           onConfirm={handleConfirmDelete}
           onCancel={() => setDeleting(null)}
         />
