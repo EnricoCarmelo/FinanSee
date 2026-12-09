@@ -137,6 +137,37 @@ export function DataProvider({ children }) {
     })
   }
 
+  // ---------- Metas ----------
+  // O saldo da meta nunca é guardado: é calculado a partir de goalMovements.
+  // Movimentos de meta NÃO geram transações (não afetam receitas e despesas).
+  function addGoal(data) {
+    const newGoal = {
+      ...data,
+      id: crypto.randomUUID(),
+      createdAt: data.createdAt,
+      status: "active",
+    }
+    setGoals((current) => [newGoal, ...current])
+  }
+
+  function updateGoal(id, changes) {
+    setGoals((current) =>
+      current.map((g) => (g.id === id ? { ...g, ...changes } : g))
+    )
+  }
+
+  // Excluir a meta apaga também o histórico dela (sem a meta, ele perde o sentido).
+  function deleteGoal(id) {
+    setGoals((current) => current.filter((g) => g.id !== id))
+    setGoalMovements((current) => current.filter((m) => m.goalId !== id))
+  }
+
+  // type: "deposit" ou "withdrawal"
+  function addGoalMovement(goalId, { type, amount, date }) {
+    const movement = { id: crypto.randomUUID(), goalId, type, amount, date }
+    setGoalMovements((current) => [movement, ...current])
+  }
+
   const value = {
     categories,
     transactions,
@@ -155,9 +186,11 @@ export function DataProvider({ children }) {
     deleteRecurringExpense,
     payRecurringExpense,
     goals,
-    setGoals,
+    addGoal,
+    updateGoal,
+    deleteGoal,
     goalMovements,
-    setGoalMovements,
+    addGoalMovement,
   }
 
   return <DataContext.Provider value={value}>{children}</DataContext.Provider>
