@@ -9,6 +9,7 @@ import UpcomingBills from "../components/UpcomingBills"
 import TransactionList from "../components/TransactionList"
 import EmptyState from "../components/EmptyState"
 import { useData } from "../hooks/useData"
+import { getToday, formatMonthLabel } from "../utils/formatters"
 import {
   getMonthSummary,
   getChartData,
@@ -16,8 +17,15 @@ import {
   getUpcomingBills,
   getRecentTransactions,
 } from "../utils/calculations"
+import { getLastMonths } from "../utils/reports"
 
-const CURRENT_MONTH = "2026-12"
+// Saudação conforme a hora do dia.
+function getGreeting() {
+  const hour = new Date().getHours()
+  if (hour < 12) return "Bom dia"
+  if (hour < 18) return "Boa tarde"
+  return "Boa noite"
+}
 
 function Dashboard() {
   const {
@@ -29,8 +37,12 @@ function Dashboard() {
     goalMovements,
   } = useData()
 
-  const summary = getMonthSummary(transactions, CURRENT_MONTH)
-  const chartData = getChartData(transactions, ["2026-11", "2026-12"])
+  // Mês de referência: o mês da data de hoje ("YYYY-MM")
+  const today = getToday()
+  const currentMonth = today.slice(0, 7)
+
+  const summary = getMonthSummary(transactions, currentMonth)
+  const chartData = getChartData(transactions, getLastMonths(today, 6))
   const subscriptionsSummary = getSubscriptionsSummary(subscriptions)
   const upcomingBills = getUpcomingBills(subscriptions, recurringExpenses)
   const recentTransactions = getRecentTransactions(transactions)
@@ -41,7 +53,7 @@ function Dashboard() {
 
   return (
     <>
-      <Header title="Olá, Usuário" subtitle="Dezembro de 2026" />
+      <Header title={getGreeting()} subtitle={formatMonthLabel(currentMonth)} />
 
       {!hasAnyData && (
         <div className="panel welcome">
@@ -65,9 +77,9 @@ function Dashboard() {
       )}
 
       <div className="card-grid">
-        <SummaryCard label="Saldo disponível" value={summary.balance} icon={Wallet} variant="positive" />
-        <SummaryCard label="Receitas" value={summary.income} icon={TrendingUp} variant="positive" />
-        <SummaryCard label="Despesas" value={summary.expenses} icon={TrendingDown} variant="negative" />
+        <SummaryCard label="Saldo do mês" value={summary.balance} icon={Wallet} variant="positive" />
+        <SummaryCard label="Receitas do mês" value={summary.income} icon={TrendingUp} variant="positive" />
+        <SummaryCard label="Despesas do mês" value={summary.expenses} icon={TrendingDown} variant="negative" />
       </div>
 
       {transactions.length > 0 ? (
