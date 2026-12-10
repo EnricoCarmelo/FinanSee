@@ -3,6 +3,7 @@ import "./App.css"
 import Layout from "./components/Layout"
 import ProtectedRoute from "./components/ProtectedRoute"
 import Login from "./pages/Login"
+import ResetPassword from "./pages/ResetPassword"
 import Dashboard from "./pages/Dashboard"
 import Transactions from "./pages/Transactions"
 import Subscriptions from "./pages/Subscriptions"
@@ -13,8 +14,9 @@ import Reports from "./pages/Reports"
 function App() {
   return (
     <Routes>
-      {/* Pública */}
+      {/* Públicas */}
       <Route path="/login" element={<Login />} />
+      <Route path="/redefinir-senha" element={<ResetPassword />} />
 
       {/* Protegidas: exigem login */}
       <Route element={<ProtectedRoute />}>

@@ -1116,3 +1116,21 @@
   font-size: var(--font-size-sm);
   font-weight: 500;
 }
+/* ---------- Links em forma de texto (login) ---------- */
+.link-button {
+  align-self: flex-start;
+  padding: 0;
+  background: none;
+  border: none;
+  color: var(--color-primary);
+  font-size: var(--font-size-sm);
+}
+
+.link-button:hover {
+  text-decoration: underline;
+}
+
+.auth-card__button {
+  width: 100%;
+  margin-top: var(--space-4);
+}

@@ -4,8 +4,8 @@ import { Wallet } from "lucide-react"
 import { useAuth } from "../hooks/useAuth"
 
 // Diagnóstico: mostra o erro técnico do Supabase na tela e no console.
-// Depois que tudo funcionar, mude para false.
-const SHOW_ERROR_DETAILS = true
+// Deixe false em produção.
+const SHOW_ERROR_DETAILS = false
 
 // Traduz os erros do Supabase para mensagens claras.
 function translateAuthError(error) {
@@ -28,7 +28,7 @@ function translateAuthError(error) {
     case "over_email_send_rate_limit":
       return "Muitas tentativas. Aguarde um pouco e tente de novo."
     case "unexpected_failure":
-      return "Erro no servidor ao criar a conta."
+      return "Erro no servidor. Tente novamente em instantes."
     default:
       if (error.message?.toLowerCase().includes("fetch")) {
         return "Sem conexão com o servidor. Verifique sua internet."
@@ -37,10 +37,16 @@ function translateAuthError(error) {
   }
 }
 
-function Login() {
-  const { user, signIn, signUp } = useAuth()
+const SUBTITLES = {
+  login: "Entre para acessar suas finanças.",
+  signup: "Crie sua conta para organizar suas finanças.",
+  forgot: "Informe seu e-mail e enviaremos um link para criar uma nova senha.",
+}
 
-  const [mode, setMode] = useState("login") // "login" ou "signup"
+function Login() {
+  const { user, signIn, signUp, resetPassword } = useAuth()
+
+  const [mode, setMode] = useState("login") // "login", "signup" ou "forgot"
   const [name, setName] = useState("")
   const [email, setEmail] = useState("")
   const [password, setPassword] = useState("")
@@ -54,6 +60,7 @@ function Login() {
   if (user) return <Navigate to="/" replace />
 
   const isSignup = mode === "signup"
+  const isForgot = mode === "forgot"
 
   function changeMode(newMode) {
     setMode(newMode)
@@ -67,7 +74,9 @@ function Login() {
     const newErrors = {}
     if (isSignup && name.trim() === "") newErrors.name = "Informe seu nome."
     if (!/^\S+@\S+\.\S+$/.test(email.trim())) newErrors.email = "Informe um e-mail válido."
-    if (password.length < 6) newErrors.password = "A senha precisa ter pelo menos 6 caracteres."
+    if (!isForgot && password.length < 6) {
+      newErrors.password = "A senha precisa ter pelo menos 6 caracteres."
+    }
     return newErrors
   }
 
@@ -93,7 +102,16 @@ function Login() {
 
     setSubmitting(true)
 
-    if (isSignup) {
+    if (isForgot) {
+      const { error } = await resetPassword(email.trim())
+      if (error) showError(error)
+      else {
+        // Mesma mensagem exista ou não a conta, para não revelar quem está cadastrado.
+        setNotice(
+          "Se existir uma conta com este e-mail, enviamos um link para redefinir a senha. Confira também a caixa de spam."
+        )
+      }
+    } else if (isSignup) {
       const { error, needsConfirmation } = await signUp(name.trim(), email.trim(), password)
       if (error) showError(error)
       else if (needsConfirmation) {
@@ -104,9 +122,11 @@ function Login() {
       if (error) showError(error)
     }
 
-    // Em caso de sucesso, o AuthContext atualiza o usuário e a tela redireciona sozinha.
+    // Em caso de sucesso no login, o AuthContext atualiza o usuário e a tela redireciona sozinha.
     setSubmitting(false)
   }
+
+  const submitLabel = isForgot ? "Enviar link" : isSignup ? "Criar conta" : "Entrar"
 
   return (
     <div className="auth-page">
@@ -115,26 +135,26 @@ function Login() {
           <Wallet size={28} />
           <span>FinanSee</span>
         </div>
-        <p className="auth-card__subtitle">
-          {isSignup ? "Crie sua conta para organizar suas finanças." : "Entre para acessar suas finanças."}
-        </p>
+        <p className="auth-card__subtitle">{SUBTITLES[mode]}</p>
 
-        <div className="segmented">
-          <button
-            type="button"
-            className={`segmented__option ${!isSignup ? "segmented__option--positive" : ""}`}
-            onClick={() => changeMode("login")}
-          >
-            Entrar
-          </button>
-          <button
-            type="button"
-            className={`segmented__option ${isSignup ? "segmented__option--positive" : ""}`}
-            onClick={() => changeMode("signup")}
-          >
-            Criar conta
-          </button>
-        </div>
+        {!isForgot && (
+          <div className="segmented">
+            <button
+              type="button"
+              className={`segmented__option ${!isSignup ? "segmented__option--positive" : ""}`}
+              onClick={() => changeMode("login")}
+            >
+              Entrar
+            </button>
+            <button
+              type="button"
+              className={`segmented__option ${isSignup ? "segmented__option--positive" : ""}`}
+              onClick={() => changeMode("signup")}
+            >
+              Criar conta
+            </button>
+          </div>
+        )}
 
         <form className="form auth-card__form" onSubmit={handleSubmit} noValidate>
           {isSignup && (
@@ -165,18 +185,26 @@ function Login() {
             {errors.email && <span className="field__error">{errors.email}</span>}
           </label>
 
-          <label className="field">
-            <span className="field__label">Senha</span>
-            <input
-              className="field__input"
-              type="password"
-              autoComplete={isSignup ? "new-password" : "current-password"}
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder="Mínimo de 6 caracteres"
-            />
-            {errors.password && <span className="field__error">{errors.password}</span>}
-          </label>
+          {!isForgot && (
+            <label className="field">
+              <span className="field__label">Senha</span>
+              <input
+                className="field__input"
+                type="password"
+                autoComplete={isSignup ? "new-password" : "current-password"}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="Mínimo de 6 caracteres"
+              />
+              {errors.password && <span className="field__error">{errors.password}</span>}
+            </label>
+          )}
+
+          {mode === "login" && (
+            <button type="button" className="link-button" onClick={() => changeMode("forgot")}>
+              Esqueci minha senha
+            </button>
+          )}
 
           {formError && (
             <div className="alert" role="alert">
@@ -193,8 +221,14 @@ function Login() {
           )}
 
           <button type="submit" className="button button--primary" disabled={submitting}>
-            {submitting ? "Aguarde..." : isSignup ? "Criar conta" : "Entrar"}
+            {submitting ? "Aguarde..." : submitLabel}
           </button>
+
+          {isForgot && (
+            <button type="button" className="link-button" onClick={() => changeMode("login")}>
+              Voltar para o login
+            </button>
+          )}
         </form>
       </div>
     </div>

@@ -9,7 +9,8 @@ export function AuthProvider({ children }) {
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
-    // 1) Ao abrir o app, recupera a sessão salva (se houver)
+    // 1) Ao abrir o app, recupera a sessão salva (se houver).
+    //    Se a página foi aberta por um link de e-mail, o Supabase o processa aqui.
     supabase.auth
       .getSession()
       .then(({ data }) => setSession(data.session))
@@ -45,12 +46,28 @@ export function AuthProvider({ children }) {
     await supabase.auth.signOut()
   }
 
+  // Envia o e-mail com o link de redefinição. O link volta para /redefinir-senha.
+  async function resetPassword(email) {
+    const { error } = await supabase.auth.resetPasswordForEmail(email, {
+      redirectTo: `${window.location.origin}/redefinir-senha`,
+    })
+    return { error }
+  }
+
+  // Define a nova senha de quem está logado (inclusive pela sessão de recuperação).
+  async function updatePassword(password) {
+    const { error } = await supabase.auth.updateUser({ password })
+    return { error }
+  }
+
   const value = {
     user: session?.user ?? null,
     loading,
     signIn,
     signUp,
     signOut,
+    resetPassword,
+    updatePassword,
   }
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
