@@ -1,4 +1,3 @@
-
 import { NavLink } from "react-router-dom"
 import {
   LayoutDashboard,
@@ -8,7 +7,9 @@ import {
   Target,
   BarChart3,
   Wallet,
+  LogOut,
 } from "lucide-react"
+import { useAuth } from "../hooks/useAuth"
 
 // Lista dos itens do menu. Para adicionar uma página no futuro,
 // basta incluir uma linha aqui.
@@ -22,6 +23,9 @@ const menuItems = [
 ]
 
 function Sidebar({ isOpen, onClose }) {
+  const { user, signOut } = useAuth()
+  const displayName = user?.user_metadata?.name || user?.email
+
   return (
     <aside className={`sidebar ${isOpen ? "sidebar--open" : ""}`}>
       <div className="sidebar__logo">
@@ -34,11 +38,11 @@ function Sidebar({ isOpen, onClose }) {
           const Icon = item.icon
           return (
             <NavLink
-                key={item.to}
-                to={item.to}
-                end={item.end}
-                className="sidebar__link"
-                onClick={onClose}
+              key={item.to}
+              to={item.to}
+              end={item.end}
+              className="sidebar__link"
+              onClick={onClose}
             >
               <Icon size={20} />
               <span>{item.label}</span>
@@ -46,6 +50,19 @@ function Sidebar({ isOpen, onClose }) {
           )
         })}
       </nav>
+
+      <div className="sidebar__footer">
+        <div className="sidebar__user">
+          <p className="sidebar__user-name">{displayName}</p>
+          {user?.user_metadata?.name && (
+            <p className="sidebar__user-email">{user.email}</p>
+          )}
+        </div>
+        <button className="sidebar__link sidebar__logout" onClick={signOut}>
+          <LogOut size={20} />
+          <span>Sair</span>
+        </button>
+      </div>
     </aside>
   )
 }
