@@ -47,24 +47,25 @@ function Subscriptions() {
     : []
   const totalPaid = sumByType(payments, "expense")
 
-  function handleCreate(data) {
-    addSubscription(data)
-    setIsCreating(false)
+  // Cada função espera o servidor e só fecha o modal se der certo.
+  async function handleCreate(data) {
+    const result = await addSubscription(data)
+    if (result.ok) setIsCreating(false)
   }
 
-  function handleUpdate(data) {
-    updateSubscription(editing.id, data)
-    setEditing(null)
+  async function handleUpdate(data) {
+    const result = await updateSubscription(editing.id, data)
+    if (result.ok) setEditing(null)
   }
 
-  function handleConfirmCancel() {
-    cancelSubscription(canceling.id)
-    setCanceling(null)
+  async function handleConfirmCancel() {
+    const result = await cancelSubscription(canceling.id)
+    if (result.ok) setCanceling(null)
   }
 
-  function handlePay(data) {
-    paySubscription(paying.id, data)
-    setPaying(null)
+  async function handlePay(data) {
+    const result = await paySubscription(paying.id, data)
+    if (result.ok) setPaying(null)
   }
 
   return (

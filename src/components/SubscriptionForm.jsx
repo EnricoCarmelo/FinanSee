@@ -11,6 +11,7 @@ function SubscriptionForm({ categories, initialValues, onSubmit, onCancel }) {
   const [nextBillingDate, setNextBillingDate] = useState(initialValues?.nextBillingDate ?? getToday())
   const [paymentMethod, setPaymentMethod] = useState(initialValues?.paymentMethod ?? "")
   const [errors, setErrors] = useState({})
+  const [submitting, setSubmitting] = useState(false)
 
   const expenseCategories = categories.filter((c) => c.type === "expense")
 
@@ -23,13 +24,16 @@ function SubscriptionForm({ categories, initialValues, onSubmit, onCancel }) {
     return newErrors
   }
 
-  function handleSubmit(e) {
+  async function handleSubmit(e) {
     e.preventDefault()
+    if (submitting) return
+
     const newErrors = validate()
     setErrors(newErrors)
     if (Object.keys(newErrors).length > 0) return
 
-    onSubmit({
+    setSubmitting(true)
+    await onSubmit({
       name: name.trim(),
       description: description.trim(),
       amount: roundMoney(Number(amount)),
@@ -38,6 +42,7 @@ function SubscriptionForm({ categories, initialValues, onSubmit, onCancel }) {
       nextBillingDate,
       paymentMethod: paymentMethod.trim(),
     })
+    setSubmitting(false)
   }
 
   return (
@@ -140,11 +145,11 @@ function SubscriptionForm({ categories, initialValues, onSubmit, onCancel }) {
       </label>
 
       <div className="form__actions">
-        <button type="button" className="button button--ghost" onClick={onCancel}>
+        <button type="button" className="button button--ghost" onClick={onCancel} disabled={submitting}>
           Cancelar
         </button>
-        <button type="submit" className="button button--primary">
-          Salvar
+        <button type="submit" className="button button--primary" disabled={submitting}>
+          {submitting ? "Salvando..." : "Salvar"}
         </button>
       </div>
     </form>

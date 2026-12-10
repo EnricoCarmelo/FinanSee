@@ -55,24 +55,25 @@ function Goals() {
     : []
   const viewingMonthly = viewing ? getMonthlyNet(goalMovements, viewing.id) : []
 
-  function handleCreate(data) {
-    addGoal(data)
-    setIsCreating(false)
+  // Cada função espera o servidor e só fecha o modal se der certo.
+  async function handleCreate(data) {
+    const result = await addGoal(data)
+    if (result.ok) setIsCreating(false)
   }
 
-  function handleUpdate(data) {
-    updateGoal(editing.id, data)
-    setEditing(null)
+  async function handleUpdate(data) {
+    const result = await updateGoal(editing.id, data)
+    if (result.ok) setEditing(null)
   }
 
-  function handleConfirmDelete() {
-    deleteGoal(deleting.id)
-    setDeleting(null)
+  async function handleConfirmDelete() {
+    const result = await deleteGoal(deleting.id)
+    if (result.ok) setDeleting(null)
   }
 
-  function handleMovement(data) {
-    addGoalMovement(moving.goal.id, data)
-    setMoving(null)
+  async function handleMovement(data) {
+    const result = await addGoalMovement(moving.goal.id, data)
+    if (result.ok) setMoving(null)
   }
 
   function closeHistory() {
@@ -92,9 +93,9 @@ function Goals() {
     }
   }
 
-  function handleConfirmDeleteMovement() {
-    deleteGoalMovement(deletingMovement.id)
-    setDeletingMovement(null)
+  async function handleConfirmDeleteMovement() {
+    const result = await deleteGoalMovement(deletingMovement.id)
+    if (result.ok) setDeletingMovement(null)
   }
 
   return (

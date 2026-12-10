@@ -45,24 +45,25 @@ function RecurringExpenses() {
     : []
   const totalPaid = sumByType(payments, "expense")
 
-  function handleCreate(data) {
-    addRecurringExpense(data)
-    setIsCreating(false)
+  // Cada função espera o servidor e só fecha o modal se der certo.
+  async function handleCreate(data) {
+    const result = await addRecurringExpense(data)
+    if (result.ok) setIsCreating(false)
   }
 
-  function handleUpdate(data) {
-    updateRecurringExpense(editing.id, data)
-    setEditing(null)
+  async function handleUpdate(data) {
+    const result = await updateRecurringExpense(editing.id, data)
+    if (result.ok) setEditing(null)
   }
 
-  function handleConfirmDelete() {
-    deleteRecurringExpense(deleting.id)
-    setDeleting(null)
+  async function handleConfirmDelete() {
+    const result = await deleteRecurringExpense(deleting.id)
+    if (result.ok) setDeleting(null)
   }
 
-  function handlePay(data) {
-    payRecurringExpense(paying.id, data)
-    setPaying(null)
+  async function handlePay(data) {
+    const result = await payRecurringExpense(paying.id, data)
+    if (result.ok) setPaying(null)
   }
 
   // Props de ação compartilhadas pelas duas listas

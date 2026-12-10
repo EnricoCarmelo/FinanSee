@@ -9,6 +9,7 @@ function GoalMovementForm({ type, balance, onSubmit, onCancel }) {
   const [amount, setAmount] = useState("")
   const [date, setDate] = useState(getToday())
   const [errors, setErrors] = useState({})
+  const [submitting, setSubmitting] = useState(false)
 
   function validate() {
     const newErrors = {}
@@ -22,13 +23,17 @@ function GoalMovementForm({ type, balance, onSubmit, onCancel }) {
     return newErrors
   }
 
-  function handleSubmit(e) {
+  async function handleSubmit(e) {
     e.preventDefault()
+    if (submitting) return
+
     const newErrors = validate()
     setErrors(newErrors)
     if (Object.keys(newErrors).length > 0) return
 
-    onSubmit({ type, amount: roundMoney(Number(amount)), date })
+    setSubmitting(true)
+    await onSubmit({ type, amount: roundMoney(Number(amount)), date })
+    setSubmitting(false)
   }
 
   return (
@@ -61,14 +66,15 @@ function GoalMovementForm({ type, balance, onSubmit, onCancel }) {
       </div>
 
       <div className="form__actions">
-        <button type="button" className="button button--ghost" onClick={onCancel}>
+        <button type="button" className="button button--ghost" onClick={onCancel} disabled={submitting}>
           Cancelar
         </button>
         <button
           type="submit"
           className={`button ${isDeposit ? "button--primary" : "button--danger"}`}
+          disabled={submitting}
         >
-          {isDeposit ? "Depositar" : "Retirar"}
+          {submitting ? "Salvando..." : isDeposit ? "Depositar" : "Retirar"}
         </button>
       </div>
     </form>

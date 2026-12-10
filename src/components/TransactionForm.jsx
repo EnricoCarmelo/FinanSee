@@ -1,6 +1,7 @@
 import { useState } from "react"
 import { roundMoney, getToday } from "../utils/formatters"
 
+// onSubmit pode ser assíncrono: o botão fica desativado enquanto grava.
 function TransactionForm({ categories, initialValues, onSubmit, onCancel }) {
   const [type, setType] = useState(initialValues?.type ?? "expense")
   const [description, setDescription] = useState(initialValues?.description ?? "")
@@ -8,6 +9,7 @@ function TransactionForm({ categories, initialValues, onSubmit, onCancel }) {
   const [date, setDate] = useState(initialValues?.date ?? getToday())
   const [categoryId, setCategoryId] = useState(initialValues?.categoryId ?? "")
   const [errors, setErrors] = useState({})
+  const [submitting, setSubmitting] = useState(false)
 
   // Só mostra categorias do tipo escolhido
   const availableCategories = categories.filter((c) => c.type === type)
@@ -26,19 +28,23 @@ function TransactionForm({ categories, initialValues, onSubmit, onCancel }) {
     return newErrors
   }
 
-  function handleSubmit(e) {
+  async function handleSubmit(e) {
     e.preventDefault() // impede o navegador de recarregar a página
+    if (submitting) return
+
     const newErrors = validate()
     setErrors(newErrors)
     if (Object.keys(newErrors).length > 0) return
 
-    onSubmit({
+    setSubmitting(true)
+    await onSubmit({
       type,
       description: description.trim(),
       amount: roundMoney(Number(amount)),
       date,
       categoryId,
     })
+    setSubmitting(false)
   }
 
   return (
@@ -117,11 +123,11 @@ function TransactionForm({ categories, initialValues, onSubmit, onCancel }) {
       </label>
 
       <div className="form__actions">
-        <button type="button" className="button button--ghost" onClick={onCancel}>
+        <button type="button" className="button button--ghost" onClick={onCancel} disabled={submitting}>
           Cancelar
         </button>
-        <button type="submit" className="button button--primary">
-          Salvar
+        <button type="submit" className="button button--primary" disabled={submitting}>
+          {submitting ? "Salvando..." : "Salvar"}
         </button>
       </div>
     </form>

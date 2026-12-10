@@ -12,6 +12,7 @@ function GoalForm({ initialValues, onSubmit, onCancel }) {
     initialValues?.deadline ?? addMonths(getToday(), 6)
   )
   const [errors, setErrors] = useState({})
+  const [submitting, setSubmitting] = useState(false)
 
   function validate() {
     const newErrors = {}
@@ -22,8 +23,10 @@ function GoalForm({ initialValues, onSubmit, onCancel }) {
     return newErrors
   }
 
-  function handleSubmit(e) {
+  async function handleSubmit(e) {
     e.preventDefault()
+    if (submitting) return
+
     const newErrors = validate()
     setErrors(newErrors)
     if (Object.keys(newErrors).length > 0) return
@@ -37,7 +40,9 @@ function GoalForm({ initialValues, onSubmit, onCancel }) {
     // Só uma meta nova recebe data de criação; ao editar, ela é preservada.
     if (!isEditing) data.createdAt = getToday()
 
-    onSubmit(data)
+    setSubmitting(true)
+    await onSubmit(data)
+    setSubmitting(false)
   }
 
   return (
@@ -93,11 +98,11 @@ function GoalForm({ initialValues, onSubmit, onCancel }) {
       </div>
 
       <div className="form__actions">
-        <button type="button" className="button button--ghost" onClick={onCancel}>
+        <button type="button" className="button button--ghost" onClick={onCancel} disabled={submitting}>
           Cancelar
         </button>
-        <button type="submit" className="button button--primary">
-          Salvar
+        <button type="submit" className="button button--primary" disabled={submitting}>
+          {submitting ? "Salvando..." : "Salvar"}
         </button>
       </div>
     </form>

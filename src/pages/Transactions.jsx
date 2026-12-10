@@ -37,19 +37,21 @@ function Transactions() {
   const filtered = filterTransactions(transactions, { search, month })
   const countLabel = filtered.length === 1 ? "movimentação encontrada" : "movimentações encontradas"
 
-  function handleCreate(data) {
-    addTransaction(data)
-    setIsCreating(false)
+  // Cada função espera o servidor e só fecha o modal se der certo.
+  // Se falhar, o modal continua aberto com o que foi digitado.
+  async function handleCreate(data) {
+    const result = await addTransaction(data)
+    if (result.ok) setIsCreating(false)
   }
 
-  function handleUpdate(data) {
-    updateTransaction(editing.id, data)
-    setEditing(null)
+  async function handleUpdate(data) {
+    const result = await updateTransaction(editing.id, data)
+    if (result.ok) setEditing(null)
   }
 
-  function handleConfirmDelete() {
-    deleteTransaction(deleting.id)
-    setDeleting(null)
+  async function handleConfirmDelete() {
+    const result = await deleteTransaction(deleting.id)
+    if (result.ok) setDeleting(null)
   }
 
   // Mensagem de exclusão; avisa quando a transação é um pagamento de assinatura ou recorrente.

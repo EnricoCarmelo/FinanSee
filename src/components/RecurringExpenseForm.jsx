@@ -9,6 +9,7 @@ function RecurringExpenseForm({ categories, initialValues, onSubmit, onCancel })
   const [dueDate, setDueDate] = useState(initialValues?.dueDate ?? getToday())
   const [categoryId, setCategoryId] = useState(initialValues?.categoryId ?? "")
   const [errors, setErrors] = useState({})
+  const [submitting, setSubmitting] = useState(false)
 
   const expenseCategories = categories.filter((c) => c.type === "expense")
 
@@ -21,19 +22,23 @@ function RecurringExpenseForm({ categories, initialValues, onSubmit, onCancel })
     return newErrors
   }
 
-  function handleSubmit(e) {
+  async function handleSubmit(e) {
     e.preventDefault()
+    if (submitting) return
+
     const newErrors = validate()
     setErrors(newErrors)
     if (Object.keys(newErrors).length > 0) return
 
-    onSubmit({
+    setSubmitting(true)
+    await onSubmit({
       name: name.trim(),
       amount: roundMoney(Number(amount)),
       billingCycle,
       dueDate,
       categoryId,
     })
+    setSubmitting(false)
   }
 
   return (
@@ -112,11 +117,11 @@ function RecurringExpenseForm({ categories, initialValues, onSubmit, onCancel })
       </div>
 
       <div className="form__actions">
-        <button type="button" className="button button--ghost" onClick={onCancel}>
+        <button type="button" className="button button--ghost" onClick={onCancel} disabled={submitting}>
           Cancelar
         </button>
-        <button type="submit" className="button button--primary">
-          Salvar
+        <button type="submit" className="button button--primary" disabled={submitting}>
+          {submitting ? "Salvando..." : "Salvar"}
         </button>
       </div>
     </form>

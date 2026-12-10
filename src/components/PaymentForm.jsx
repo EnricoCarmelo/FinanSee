@@ -5,6 +5,7 @@ function PaymentForm({ defaultAmount, onSubmit, onCancel }) {
   const [date, setDate] = useState(getToday())
   const [amount, setAmount] = useState(defaultAmount)
   const [errors, setErrors] = useState({})
+  const [submitting, setSubmitting] = useState(false)
 
   function validate() {
     const newErrors = {}
@@ -13,13 +14,17 @@ function PaymentForm({ defaultAmount, onSubmit, onCancel }) {
     return newErrors
   }
 
-  function handleSubmit(e) {
+  async function handleSubmit(e) {
     e.preventDefault()
+    if (submitting) return
+
     const newErrors = validate()
     setErrors(newErrors)
     if (Object.keys(newErrors).length > 0) return
 
-    onSubmit({ date, amount: roundMoney(Number(amount)) })
+    setSubmitting(true)
+    await onSubmit({ date, amount: roundMoney(Number(amount)) })
+    setSubmitting(false)
   }
 
   return (
@@ -51,11 +56,11 @@ function PaymentForm({ defaultAmount, onSubmit, onCancel }) {
       </div>
 
       <div className="form__actions">
-        <button type="button" className="button button--ghost" onClick={onCancel}>
+        <button type="button" className="button button--ghost" onClick={onCancel} disabled={submitting}>
           Cancelar
         </button>
-        <button type="submit" className="button button--primary">
-          Registrar pagamento
+        <button type="submit" className="button button--primary" disabled={submitting}>
+          {submitting ? "Registrando..." : "Registrar pagamento"}
         </button>
       </div>
     </form>
