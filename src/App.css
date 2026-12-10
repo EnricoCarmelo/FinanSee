@@ -1092,3 +1092,27 @@
   font-weight: 400;
   word-break: break-word;
 }
+/* ---------- Carregamento, erro e aviso de falha ao salvar ---------- */
+.screen-center--column {
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: var(--space-4);
+  text-align: center;
+}
+
+.toast {
+  position: fixed;
+  right: var(--space-4);
+  bottom: var(--space-4);
+  left: var(--space-4);
+  z-index: 50;
+  max-width: 420px;
+  margin-left: auto;
+  padding: var(--space-3) var(--space-4);
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-danger);
+  border-radius: var(--radius-md);
+  color: var(--color-danger);
+  font-size: var(--font-size-sm);
+  font-weight: 500;
+}

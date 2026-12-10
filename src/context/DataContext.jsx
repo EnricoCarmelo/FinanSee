@@ -1,182 +1,285 @@
-import { createContext, useState } from "react"
-import {
-  categories as initialCategories,
-  transactions as demoTransactions,
-  subscriptions as demoSubscriptions,
-  recurringExpenses as demoRecurringExpenses,
-  goals as demoGoals,
-  goalMovements as demoGoalMovements,
-} from "../data/mockData"
-import { getNextBillingDate } from "../utils/recurrence"
-
-// Interruptor de desenvolvimento:
-// false = o sistema começa vazio (como um usuário novo)
-// true  = carrega os dados fictícios do mockData.js (só para conferir visualmente)
-const USE_DEMO_DATA = false
-const initial = (demoList) => (USE_DEMO_DATA ? demoList : [])
+import { createContext, useEffect, useRef, useState } from "react"
+import { supabase } from "../lib/supabaseClient"
 
 // O "quadro de avisos". Começa vazio; o Provider preenche.
 export const DataContext = createContext(null)
 
+// ---------- Conversão entre o banco (snake_case) e o app (camelCase) ----------
+const toCamelKey = (key) => key.replace(/_([a-z])/g, (_, c) => c.toUpperCase())
+const toSnakeKey = (key) => key.replace(/[A-Z]/g, (c) => `_${c.toLowerCase()}`)
+
+// Campos de dinheiro: garantimos que cheguem como número.
+const MONEY_FIELDS = ["amount", "targetAmount"]
+
+// Linha do banco -> objeto do app (descarta o user_id, que a tela não usa)
+function fromDb(row) {
+  const result = {}
+  for (const [key, value] of Object.entries(row)) {
+    if (key === "user_id") continue
+    const camel = toCamelKey(key)
+    result[camel] = MONEY_FIELDS.includes(camel) ? Number(value) : value
+  }
+  return result
+}
+
+// Objeto do app -> colunas do banco
+function toDb(object) {
+  const result = {}
+  for (const [key, value] of Object.entries(object)) {
+    result[toSnakeKey(key)] = value
+  }
+  return result
+}
+
+// O Supabase devolve no máximo 1000 linhas por consulta; buscamos em páginas.
+const PAGE_SIZE = 1000
+
+async function fetchAll(table, orderBy, ascending) {
+  const rows = []
+  for (let from = 0; ; from += PAGE_SIZE) {
+    const { data, error } = await supabase
+      .from(table)
+      .select("*")
+      .order(orderBy, { ascending })
+      .order("id")
+      .range(from, from + PAGE_SIZE - 1)
+    if (error) throw error
+    rows.push(...data)
+    if (data.length < PAGE_SIZE) break
+  }
+  return rows.map(fromDb)
+}
+
 export function DataProvider({ children }) {
-  // As categorias são o conjunto padrão de todo usuário novo.
-  const [categories] = useState(initialCategories)
-  const [transactions, setTransactions] = useState(initial(demoTransactions))
-  const [subscriptions, setSubscriptions] = useState(initial(demoSubscriptions))
-  const [recurringExpenses, setRecurringExpenses] = useState(initial(demoRecurringExpenses))
-  const [goals, setGoals] = useState(initial(demoGoals))
-  const [goalMovements, setGoalMovements] = useState(initial(demoGoalMovements))
+  const [categories, setCategories] = useState([])
+  const [transactions, setTransactions] = useState([])
+  const [subscriptions, setSubscriptions] = useState([])
+  const [recurringExpenses, setRecurringExpenses] = useState([])
+  const [goals, setGoals] = useState([])
+  const [goalMovements, setGoalMovements] = useState([])
+
+  const [loading, setLoading] = useState(true)
+  const [loadError, setLoadError] = useState("")
+  const [attempt, setAttempt] = useState(0) // aumenta a cada "Tentar novamente"
+
+  // Aviso temporário de erro ao gravar
+  const [toast, setToast] = useState("")
+  const toastTimer = useRef(null)
+
+  // ---------- Carregar tudo ao entrar ----------
+  useEffect(() => {
+    let cancelled = false
+
+    Promise.all([
+      fetchAll("categories", "name", true),
+      fetchAll("transactions", "created_at", false),
+      fetchAll("subscriptions", "created_at", false),
+      fetchAll("recurring_expenses", "created_at", false),
+      fetchAll("goals", "created_at", false),
+      fetchAll("goal_movements", "date", false),
+    ])
+      .then(([cats, trans, subs, recs, gls, movs]) => {
+        if (cancelled) return
+        setCategories(cats)
+        setTransactions(trans)
+        setSubscriptions(subs)
+        setRecurringExpenses(recs)
+        setGoals(gls)
+        setGoalMovements(movs)
+        setLoading(false)
+      })
+      .catch((error) => {
+        if (cancelled) return
+        console.error("Erro ao carregar os dados:", error)
+        setLoadError("Não foi possível carregar seus dados. Verifique sua conexão.")
+        setLoading(false)
+      })
+
+    return () => {
+      cancelled = true
+    }
+  }, [attempt])
+
+  useEffect(() => () => clearTimeout(toastTimer.current), [])
+
+  function retryLoad() {
+    setLoadError("")
+    setLoading(true)
+    setAttempt((n) => n + 1)
+  }
+
+  function showError(message) {
+    setToast(message)
+    clearTimeout(toastTimer.current)
+    toastTimer.current = setTimeout(() => setToast(""), 6000)
+  }
+
+  function fail(error, message) {
+    console.error(message, error)
+    showError(message)
+    return { ok: false }
+  }
+
+  // ---------- Operações genéricas ----------
+  // A tela só muda depois que o servidor confirma.
+  async function insertRow(table, values, setList, message) {
+    const { data, error } = await supabase
+      .from(table)
+      .insert(toDb(values))
+      .select()
+      .single()
+    if (error) return fail(error, message)
+    const row = fromDb(data)
+    setList((current) => [row, ...current])
+    return { ok: true, row }
+  }
+
+  async function updateRow(table, id, changes, setList, message) {
+    const { data, error } = await supabase
+      .from(table)
+      .update(toDb(changes))
+      .eq("id", id)
+      .select()
+      .single()
+    if (error) return fail(error, message)
+    const row = fromDb(data)
+    setList((current) => current.map((item) => (item.id === id ? row : item)))
+    return { ok: true, row }
+  }
+
+  async function deleteRow(table, id, setList, message) {
+    const { error } = await supabase.from(table).delete().eq("id", id)
+    if (error) return fail(error, message)
+    setList((current) => current.filter((item) => item.id !== id))
+    return { ok: true }
+  }
 
   // ---------- Transações ----------
-  // Todas as alterações passam por estas funções.
-  // Na Etapa 5, só o corpo delas muda (chamadas ao Supabase).
   function addTransaction(data) {
-    const newTransaction = {
-      ...data,
-      id: crypto.randomUUID(),
-      sourceType: null,
-      sourceId: null,
-    }
-    setTransactions((current) => [newTransaction, ...current])
+    return insertRow("transactions", data, setTransactions, "Não foi possível salvar a transação.")
   }
 
   function updateTransaction(id, changes) {
-    setTransactions((current) =>
-      current.map((t) => (t.id === id ? { ...t, ...changes } : t))
-    )
+    return updateRow("transactions", id, changes, setTransactions, "Não foi possível atualizar a transação.")
   }
 
   function deleteTransaction(id) {
-    setTransactions((current) => current.filter((t) => t.id !== id))
+    return deleteRow("transactions", id, setTransactions, "Não foi possível excluir a transação.")
   }
 
   // ---------- Assinaturas ----------
   function addSubscription(data) {
-    const newSubscription = {
-      ...data,
-      id: crypto.randomUUID(),
-      status: "active",
-    }
-    setSubscriptions((current) => [newSubscription, ...current])
+    return insertRow("subscriptions", data, setSubscriptions, "Não foi possível salvar a assinatura.")
   }
 
   function updateSubscription(id, changes) {
-    setSubscriptions((current) =>
-      current.map((s) => (s.id === id ? { ...s, ...changes } : s))
-    )
+    return updateRow("subscriptions", id, changes, setSubscriptions, "Não foi possível atualizar a assinatura.")
   }
 
   // Cancelar não apaga: só muda o status, preservando o histórico.
   function cancelSubscription(id) {
-    updateSubscription(id, { status: "canceled" })
+    return updateSubscription(id, { status: "canceled" })
   }
 
   function reactivateSubscription(id) {
-    updateSubscription(id, { status: "active" })
+    return updateSubscription(id, { status: "active" })
   }
 
-  // Registrar um pagamento faz duas coisas:
-  // 1) cria UMA transação de despesa ligada à assinatura (sourceType/sourceId);
-  // 2) avança a próxima cobrança, para o mesmo ciclo não ser pago duas vezes.
-  // A assinatura em si nunca soma nas despesas; só a transação soma.
-  function paySubscription(id, { date, amount }) {
-    const subscription = subscriptions.find((s) => s.id === id)
-    if (!subscription || subscription.status !== "active") return
-
-    const payment = {
-      id: crypto.randomUUID(),
-      type: "expense",
-      description: subscription.name,
-      amount,
-      date,
-      categoryId: subscription.categoryId,
-      sourceType: "subscription",
-      sourceId: id,
-    }
-
-    setTransactions((current) => [payment, ...current])
-    updateSubscription(id, {
-      nextBillingDate: getNextBillingDate(
-        subscription.nextBillingDate,
-        subscription.billingCycle
-      ),
+  // O pagamento roda no banco (função pay_subscription): cria UMA transação
+  // ligada à assinatura e avança a próxima cobrança, tudo ou nada.
+  async function paySubscription(id, { date, amount }) {
+    const { data, error } = await supabase.rpc("pay_subscription", {
+      p_id: id,
+      p_date: date,
+      p_amount: amount,
     })
+    if (error) return fail(error, "Não foi possível registrar o pagamento.")
+
+    setTransactions((current) => [fromDb(data.transaction), ...current])
+    setSubscriptions((current) =>
+      current.map((s) => (s.id === id ? { ...s, nextBillingDate: data.next_date } : s))
+    )
+    return { ok: true }
   }
 
   // ---------- Despesas recorrentes ----------
-  // Também são cadastros: não somam nas despesas. Só o pagamento soma.
   function addRecurringExpense(data) {
-    const newExpense = { ...data, id: crypto.randomUUID() }
-    setRecurringExpenses((current) => [newExpense, ...current])
+    return insertRow("recurring_expenses", data, setRecurringExpenses, "Não foi possível salvar a despesa recorrente.")
   }
 
   function updateRecurringExpense(id, changes) {
-    setRecurringExpenses((current) =>
-      current.map((e) => (e.id === id ? { ...e, ...changes } : e))
-    )
+    return updateRow("recurring_expenses", id, changes, setRecurringExpenses, "Não foi possível atualizar a despesa recorrente.")
   }
 
   // Excluir remove só o cadastro. Pagamentos já feitos continuam em transactions.
   function deleteRecurringExpense(id) {
-    setRecurringExpenses((current) => current.filter((e) => e.id !== id))
+    return deleteRow("recurring_expenses", id, setRecurringExpenses, "Não foi possível excluir a despesa recorrente.")
   }
 
-  // Mesma regra das assinaturas: cria UMA transação ligada à despesa
-  // (sourceType "recurring") e avança o vencimento pelo ciclo.
-  function payRecurringExpense(id, { date, amount }) {
-    const expense = recurringExpenses.find((e) => e.id === id)
-    if (!expense) return
-
-    const payment = {
-      id: crypto.randomUUID(),
-      type: "expense",
-      description: expense.name,
-      amount,
-      date,
-      categoryId: expense.categoryId,
-      sourceType: "recurring",
-      sourceId: id,
-    }
-
-    setTransactions((current) => [payment, ...current])
-    updateRecurringExpense(id, {
-      dueDate: getNextBillingDate(expense.dueDate, expense.billingCycle),
+  async function payRecurringExpense(id, { date, amount }) {
+    const { data, error } = await supabase.rpc("pay_recurring_expense", {
+      p_id: id,
+      p_date: date,
+      p_amount: amount,
     })
+    if (error) return fail(error, "Não foi possível registrar o pagamento.")
+
+    setTransactions((current) => [fromDb(data.transaction), ...current])
+    setRecurringExpenses((current) =>
+      current.map((e) => (e.id === id ? { ...e, dueDate: data.next_date } : e))
+    )
+    return { ok: true }
   }
 
   // ---------- Metas ----------
   // O saldo da meta nunca é guardado: é calculado a partir de goalMovements.
   // Movimentos de meta NÃO geram transações (não afetam receitas e despesas).
   function addGoal(data) {
-    const newGoal = {
-      ...data,
-      id: crypto.randomUUID(),
-      status: "active",
-    }
-    setGoals((current) => [newGoal, ...current])
+    return insertRow("goals", data, setGoals, "Não foi possível salvar a meta.")
   }
 
   function updateGoal(id, changes) {
-    setGoals((current) =>
-      current.map((g) => (g.id === id ? { ...g, ...changes } : g))
-    )
+    return updateRow("goals", id, changes, setGoals, "Não foi possível atualizar a meta.")
   }
 
-  // Excluir a meta apaga também o histórico dela (sem a meta, ele perde o sentido).
-  function deleteGoal(id) {
+  // O banco apaga o histórico da meta junto (on delete cascade).
+  async function deleteGoal(id) {
+    const { error } = await supabase.from("goals").delete().eq("id", id)
+    if (error) return fail(error, "Não foi possível excluir a meta.")
     setGoals((current) => current.filter((g) => g.id !== id))
     setGoalMovements((current) => current.filter((m) => m.goalId !== id))
+    return { ok: true }
   }
 
   // type: "deposit" ou "withdrawal"
   function addGoalMovement(goalId, { type, amount, date }) {
-    const movement = { id: crypto.randomUUID(), goalId, type, amount, date }
-    setGoalMovements((current) => [movement, ...current])
+    return insertRow(
+      "goal_movements",
+      { goalId, type, amount, date },
+      setGoalMovements,
+      "Não foi possível salvar a movimentação."
+    )
   }
 
   // A tela confere antes (canDeleteMovement) se o saldo não ficará negativo.
   function deleteGoalMovement(id) {
-    setGoalMovements((current) => current.filter((m) => m.id !== id))
+    return deleteRow("goal_movements", id, setGoalMovements, "Não foi possível excluir a movimentação.")
+  }
+
+  // ---------- Telas de carregamento e erro ----------
+  if (loading) {
+    return <div className="screen-center">Carregando seus dados...</div>
+  }
+
+  if (loadError) {
+    return (
+      <div className="screen-center screen-center--column">
+        <p>{loadError}</p>
+        <button className="button button--primary" onClick={retryLoad}>
+          Tentar novamente
+        </button>
+      </div>
+    )
   }
 
   const value = {
@@ -205,5 +308,14 @@ export function DataProvider({ children }) {
     deleteGoalMovement,
   }
 
-  return <DataContext.Provider value={value}>{children}</DataContext.Provider>
+  return (
+    <DataContext.Provider value={value}>
+      {children}
+      {toast && (
+        <div className="toast" role="alert">
+          {toast}
+        </div>
+      )}
+    </DataContext.Provider>
+  )
 }
